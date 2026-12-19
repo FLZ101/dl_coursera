@@ -1,124 +1,104 @@
 [![](https://img.shields.io/pypi/v/dl_coursera)](https://pypi.org/project/dl-coursera/)[![](https://github.com/FLZ101/dl_coursera/actions/workflows/test-single.yml/badge.svg)](https://github.com/FLZ101/dl_coursera/actions/workflows/test-single.yml)[![](https://img.shields.io/github/license/FLZ101/dl_coursera)](https://github.com/FLZ101/dl_coursera/blob/master/LICENSE.txt)[![](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
 
-## Todo
+## Features
 
-- [x] Lectures (videos, subtitles, slides)
-- [x] Reading materials
-- [ ] Jupyter notebooks
-- [x] Quizzes
+- Lectures (videos, subtitles, slides)
+- Reading materials
+- Quizzes
+- Subtitle language selection
+- Course playlists (`playlist.m3u`) for VLC, mpv, or mplayer
+- Local web GUI, terminal UI, and CLI
+- Standalone executables for Linux, macOS, and Windows
 
 ## Install
 
-Python **⩾3.10** is required.
-
-Install the `dl_coursera` package in a virtual environment.
+Python **⩾3.10**:
 
 ```
 $ pip install -U dl_coursera
 $ dl_coursera --version
 ```
 
-Alternatively, you can download `dl_coursera` as a single executable (and
-`dl_coursera_gui` for the web GUI) from [https://github.com/FLZ101/dl_coursera/releases/](https://github.com/FLZ101/dl_coursera/releases/). **Note**:
+Or download a standalone executable from [releases](https://github.com/FLZ101/dl_coursera/releases/):
 
-* This may not work if your OS is outdated
-* On Windows, SmartScreen may prevent execution of the executable
+* `dl_coursera`: CLI + TUI
+* `dl_coursera_gui`: web GUI
 
-## GUI and TUI
+**Note**: may not work on outdated OSes; Windows SmartScreen may warn.
 
-In addition to the CLI, `dl_coursera` includes a local web GUI and a terminal UI.
-All web UI assets (HTML/CSS/JS) are bundled with the package and executables; no
-internet connection is required to load the interface.
+## Before you start
 
-* Launch the web GUI and open it in your default browser:
-
-  ```
-  $ dl_coursera --gui
-  # or
-  $ dl_coursera_gui
-  ```
-
-  Useful options: `--no-browser`, `--port PORT`, `--host 127.0.0.1`. The server
-  binds to a loopback address only and stops when you quit the app or press
-  Ctrl+C in the terminal.
-
-* Launch the terminal UI:
-
-  ```
-  $ dl_coursera --tui
-  ```
-
-  Running `dl_coursera` with no arguments from an interactive terminal also opens
-  the TUI. In the TUI, use `Tab` to move between fields, `Enter` to submit,
-  `Esc` to cancel a running job, `F1` for help, and `Ctrl+Q` to quit.
-
-* Existing CLI usage with `--cookies` and a slug continues to work unchanged.
-
-The GUI and TUI both support choosing a cookies file, course/specialization mode,
-output directory, subtitle languages, quiz inclusion, and force re-download. Both
-warn when quizzes are enabled because crawling quizzes may start a real quiz
-attempt on your Coursera account.
-
-## How-to
-
-1. Get the cookies file
-
-   Sign into [Coursera](https://www.coursera.org/), then use a browser extension to export cookies as a cookies file which will expire in about two weeks.
-
-   For Chrome/Edge/Firefox, you can use the **Cookie-Editor** extension.
+1. **Export cookies** — sign in to [Coursera](https://www.coursera.org/), then use
+   **Cookie-Editor** (Chrome/Edge/Firefox) to export a cookies file. It expires in
+   about two weeks.
 
    ![](doc/cookies.png)
 
-2. Enroll
-
-   Navigate to homepage of the **specialization**/**course** you'd like to download, you can see its **slug** at the address bar. **Enroll** in.
+2. **Find the slug** — open an enrolled course/specialization. The slug is the
+   last part of the URL.
 
    ![](doc/enroll.png)
 
-3. Download
+## Usage
 
-   To download a specialization:
+### Web GUI (recommended)
 
-   ```
-   dl_coursera --cookies path_of_the_cookies_file --outdir output_directory --spec slug
-   ```
+```
+$ dl_coursera_gui
+```
 
-   To download a course:
+![](doc/gui.png)
 
-   ```
-   dl_coursera --cookies path_of_the_cookies_file --outdir output_directory slug
-   ```
+1. Select the **cookies file** (path or **Upload**; uploads are deleted after the run).
+2. Enter the **slug** and choose **Course** or **Specialization**.
+3. Choose the **output directory**.
+4. Optionally pick **subtitles**, enable **Include quizzes**, or **Force re-download**.
+5. Click **Start download**. **Cancel** stops a running job.
 
-   For each course, a `playlist.m3u` file is generated in the course directory. It lists the downloaded videos and can be opened with VLC, mpv, or mplayer.
+### Terminal UI
 
-   ---
+```
+$ dl_coursera --tui
+```
 
-   Extra options:
+![](doc/tui.png)
 
-   * `--quiz`: include quizzes
-   * `--subtitles <languages>`: comma-separated subtitle language names or codes, e.g. `en, zh-CN` or `English, Chinese (Simplified)`. Spaces around commas are allowed; matching is case-insensitive and common names/aliases are accepted. Use `auto` (or omit) to download the default: the only available language, or English if available. In the GUI and TUI you can pick languages from a list instead of typing codes.
+Running `dl_coursera` with no arguments in an interactive terminal also opens the TUI.
 
-   ![](doc/run.png)
+### CLI
 
-## Note
+```
+$ dl_coursera --cookies cookies.txt --outdir out slug
+$ dl_coursera --cookies cookies.txt --outdir out --spec slug
+```
 
-* If math symbols do not render or images do not show in downloaded HTML files, the browser may be opening them from a Flatpak sandbox path such as `file:///run/user/1000/doc/...`, which prevents loading the local `resource/` files. Open the files with a non-Flatpak browser, drag the directory containing `resource/` into the browser window, or make the output directory accessible to the Flatpak sandbox.
+Options:
+
+* `--quiz`: include quizzes
+* `--force`: re-download existing files
+* `--subtitles <languages>`: comma-separated language names or codes, e.g. `en, zh-CN` or `English, Chinese (Simplified)`. Leave out for the default: the only available language, or English if available.
+
+![](doc/run.png)
+
+**Quizzes**: crawling quizzes may start a real quiz attempt on your Coursera account.
+
+## Output notes
+
+* Each course gets a `playlist.m3u` for VLC, mpv, or mplayer.
+* **Broken images or math in downloaded HTML**: downloaded pages load assets from
+  the `resource/` folder at the root of the course/specialization output directory.
+  Flatpak browsers may be unable to read that folder. Open the HTML files with a
+  non-Flatpak browser, or make the `resource/` folder accessible to your browser.
 
 ## Troubleshooting
 
-1. Check your network
-
-2. Make sure you have enrolled in the specialization/course
-
-3. If the cookies file might have expired, try getting a new one
-
-4. Try upgrading to the latest version
-
-5. Remove the directory `<output-directory>/<slug>/.cache` and try again
-
-6. Visit [the issues page](https://github.com/FLZ101/dl_coursera/issues?q=is:issue). You may find a solution if others has encountered similar issues.
-
-   Or you could create a new issue describing what is going wrong and the steps to reproduce it. Don't forget to attach the file `<output-directory>/<slug>/.cache/main.log` if it exists.
+1. Check your network.
+2. Make sure you are enrolled.
+3. Export fresh cookies if they may have expired.
+4. Upgrade to the latest version.
+5. Remove `<output-directory>/<slug>/.cache` and retry.
+6. Check [issues](https://github.com/FLZ101/dl_coursera/issues?q=is:issue), or open a
+   new one with `<output-directory>/<slug>/.cache/main.log` attached.
 
 ## Star History
 
