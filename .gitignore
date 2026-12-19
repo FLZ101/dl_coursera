@@ -6,3 +6,5 @@ __pycache__/
 /*.egg-info/
 /.vscode/
 /venv/
+cookies*.txt*
+*.log
