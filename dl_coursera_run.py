@@ -302,11 +302,16 @@ def main():
     config_logger(_file_log(outdir, slug))
     _refresh_cache(outdir, slug, args)
 
-    soc = crawl(args['cookies'], slug, outdir, args['spec'], args['quiz'])
+    try:
+        soc = crawl(args['cookies'], slug, outdir, args['spec'], args['quiz'])
 
-    dl_tasks = gather_dl_tasks(outdir, soc, args['subtitles'], args['force'])
+        dl_tasks = gather_dl_tasks(outdir, soc, args['subtitles'], args['force'])
 
-    failures = download(dl_tasks)
+        failures = download(dl_tasks)
+    except (DlCourseraException, requests.RequestException) as e:
+        logging.error(str(e))
+        sys.stderr.flush()
+        sys.exit(1)
 
     sys.stderr.flush()
     if failures:
