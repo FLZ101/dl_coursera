@@ -111,6 +111,16 @@ class TestSubtitleSelection(unittest.TestCase):
                 [('zh_CN', 'u1'), ('en', 'u2')],
             )
 
+            gatherer = DLTaskGatherer(
+                soc=soc,
+                outdir=tmp,
+                subtitle_langs=['Chinese (Simplified)', 'English'],
+            )
+            self.assertEqual(
+                gatherer._select_subtitles({'zh_CN': 'u1', 'en': 'u2'}),
+                [('zh_CN', 'u1'), ('en', 'u2')],
+            )
+
     def test_skip_existing_downloads(self):
         with tempfile.TemporaryDirectory() as tmp:
             soc = {'type': 'Course', 'slug': 'course'}

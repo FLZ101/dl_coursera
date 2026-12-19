@@ -2,6 +2,8 @@ import os
 import tempfile
 import unittest
 
+from textual.widgets import SelectionList
+
 from dl_coursera.app import JobController, JobSummary
 from dl_coursera.tui import ConfirmScreen, TuiApp, HelpScreen
 from dl_coursera.ui.prefs import PrefsStore
@@ -47,7 +49,9 @@ class TuiTestCase(unittest.IsolatedAsyncioTestCase):
         self.app.query_one('#cookies').value = self._write_cookies()
         self.app.query_one('#slug').value = 'learning-how-to-learn'
         self.app.query_one('#outdir').value = self.tmp.name
-        self.app.query_one('#subtitles').value = 'en,zh-CN'
+        subtitles = self.app.query_one('#subtitles-list', SelectionList)
+        subtitles.select('en')
+        subtitles.select('zh-CN')
         self.app.query_one('#mode').value = 'spec'
 
     async def test_validation_errors_on_empty_form(self):
@@ -95,6 +99,18 @@ class TuiTestCase(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(self.app.query_one('#result-box').display)
             self.assertIn('Complete', str(self.app.query_one('#status-pill').render()))
             self.assertFalse(self.app.query_one('#start').disabled)
+
+    async def test_custom_subtitle_names_are_resolved(self):
+        async with self.app.run_test(size=(120, 40)) as pilot:
+            await pilot.pause()
+            self._fill_valid_form()
+            self.app.query_one('#subtitles-list', SelectionList).deselect('en')
+            self.app.query_one('#subtitles-list', SelectionList).deselect('zh-CN')
+            self.app.query_one('#subtitles-custom').value = 'Swedish, Czech'
+            await pilot.click('#start')
+            await pilot.pause()
+            config = self.controller.started[0]
+            self.assertEqual(config.subtitle_langs, ['sv', 'cs'])
 
     async def test_cancel_button_sets_cancel_requested(self):
         async with self.app.run_test(size=(120, 40)) as pilot:

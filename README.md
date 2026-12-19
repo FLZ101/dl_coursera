@@ -96,7 +96,7 @@ attempt on your Coursera account.
    Extra options:
 
    * `--quiz`: include quizzes
-   * `--subtitles <languages>`: comma-separated subtitle language codes without spaces, e.g. `en,zh-CN`. Typical codes: `en`, `zh-CN`, `es`, `fr`, `de`, `pt-BR`, `ja`, `ko`, `ru`, `it`, `ar`, `hi`. Default: download the only available language; otherwise English if available.
+   * `--subtitles <languages>`: comma-separated subtitle language names or codes, e.g. `en, zh-CN` or `English, Chinese (Simplified)`. Spaces around commas are allowed; matching is case-insensitive and common names/aliases are accepted. Use `auto` (or omit) to download the default: the only available language, or English if available. In the GUI and TUI you can pick languages from a list instead of typing codes.
 
    ![](doc/run.png)
 

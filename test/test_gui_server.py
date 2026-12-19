@@ -114,6 +114,10 @@ class GuiServerTestCase(unittest.TestCase):
         self.assertTrue(data['ok'])
         self.assertTrue(data['defaults']['outdir'])
         self.assertIn('quiz_warning', data['messages'])
+        self.assertTrue(data['languages'])
+        codes = {language['code'] for language in data['languages']}
+        self.assertIn('en', codes)
+        self.assertIn('zh-CN', codes)
 
     def test_status_returns_view_state(self):
         status, data = self._json('/api/status')
@@ -143,7 +147,7 @@ class GuiServerTestCase(unittest.TestCase):
             'outdir': outdir,
             'is_spec': False,
             'include_quiz': True,
-            'subtitle_langs_text': 'en,zh-CN',
+            'subtitle_langs_text': 'English, Chinese (Simplified)',
             'force': True,
         }
         status, data = self._json('/api/start', method='POST', body=body)

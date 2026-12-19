@@ -150,9 +150,10 @@ def main(argv=None):
         default=None,
         type=_parse_subtitles,
         help=(
-            'comma-separated subtitle language codes without spaces, e.g. `en,zh-CN\'. '
-            'Typical codes: en, zh-CN, es, fr, de, pt-BR, ja, ko, ru, it, ar, hi. '
-            'Default: download the only available language; otherwise English if available.'
+            'comma-separated subtitle language names or codes, e.g. `en, zh-CN\' '
+            'or `English, Chinese (Simplified)\'. '
+            'Leave empty (or use `auto\') for the default: download the only '
+            'available language; otherwise English if available.'
         ),
     )
     parser.add_argument(

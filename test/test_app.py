@@ -30,9 +30,16 @@ from dl_coursera.ui.prefs import PrefsStore
 class TestValidationAndModel(unittest.TestCase):
     def test_parse_subtitles(self):
         self.assertIsNone(parse_subtitles(''))
+        self.assertIsNone(parse_subtitles('auto'))
         self.assertEqual(parse_subtitles('en,zh-CN'), ['en', 'zh-CN'])
+        self.assertEqual(parse_subtitles('en, zh-CN'), ['en', 'zh-CN'])
+        self.assertEqual(
+            parse_subtitles('English, Chinese (Simplified)'), ['en', 'zh-CN']
+        )
+        self.assertEqual(parse_subtitles('Swedish; pt-br'), ['sv', 'pt-BR'])
+        self.assertEqual(parse_subtitles('en, English'), ['en'])
         with self.assertRaises(ValueError):
-            parse_subtitles('en, zh-CN')
+            parse_subtitles('en, Klingon')
 
     def test_validate_config_errors(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -53,10 +60,11 @@ class TestValidationAndModel(unittest.TestCase):
                     cookies_file=cookies,
                     slug='course',
                     outdir=tmp,
-                    subtitle_langs=[' en'],
+                    subtitle_langs=['Klingon'],
                 )
             )
-            self.assertEqual(errors, [FieldError('subtitle_langs', errors[0].message)])
+            self.assertEqual([error.field for error in errors], ['subtitle_langs'])
+            self.assertIn("Unknown subtitle language 'Klingon'", errors[0].message)
 
     def test_form_state_to_config_and_prefs(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -85,7 +93,7 @@ class TestValidationAndModel(unittest.TestCase):
                 cookies_file='',
                 slug='',
                 outdir=tmp,
-                subtitle_langs_text='en, zh',
+                subtitle_langs_text='en, Klingon',
             )
             self.assertIsNone(bad.to_config())
             self.assertIn('cookies_file', bad.errors)

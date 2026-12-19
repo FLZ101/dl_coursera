@@ -6,6 +6,7 @@ import re
 
 from .lib.ExploringTree import ExploringTree
 
+from .languages import normalize_subtitle_key
 from .markup import render_supplement
 
 from .resource import load_resource
@@ -48,7 +49,7 @@ def _shorten_slug(x):
 
 
 def _normalize_subtitle_lang(lang):
-    return lang.strip().lower().replace('_', '-')
+    return normalize_subtitle_key(lang)
 
 
 class DLTaskGatherer:
@@ -60,6 +61,7 @@ class DLTaskGatherer:
         self._outdir = outdir
         self._subtitle_langs = subtitle_langs
         self._force = force
+        self._seen_subtitle_langs = set()
 
         self._et = ExploringTree()
         self._resource_node = self._et.see('%s/resource' % self._soc['slug'])
@@ -135,12 +137,34 @@ class DLTaskGatherer:
             self._down(course['slug'], i)
 
             self._playlist_entries = []
+            self._seen_subtitle_langs = set()
             self._gather_course_references(course)
 
             for _i, module in enumerate(course['modules']):
                 self._gather_module(module, _i)
 
             self._gather_playlist()
+
+            if self._subtitle_langs:
+                requested = {}
+                for lang in self._subtitle_langs:
+                    requested.setdefault(_normalize_subtitle_lang(lang), lang)
+                missing = [
+                    original
+                    for key, original in requested.items()
+                    if key not in self._seen_subtitle_langs
+                ]
+                if missing:
+                    available = ', '.join(sorted(self._seen_subtitle_langs))
+                    logging.warning(
+                        'Requested subtitle language(s) not available for %s: %s. '
+                        'Available: %s'
+                        % (
+                            course['slug'],
+                            ', '.join(missing),
+                            available or '(none)',
+                        )
+                    )
 
     def _gather_course_references(self, course):
         with self._et:
@@ -245,11 +269,16 @@ class DLTaskGatherer:
         if not subtitles:
             return []
 
+        for lang in subtitles:
+            self._seen_subtitle_langs.add(_normalize_subtitle_lang(lang))
+
         if self._subtitle_langs is None:
             if len(subtitles) == 1:
                 return list(subtitles.items())
-            if 'en' in subtitles:
-                return [('en', subtitles['en'])]
+            for lang in subtitles:
+                key = _normalize_subtitle_lang(lang)
+                if key == 'en' or key.startswith('en-'):
+                    return [(lang, subtitles[lang])]
             return []
 
         available = {}

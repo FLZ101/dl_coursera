@@ -13,10 +13,13 @@ from textual.widgets import (
     ProgressBar,
     RichLog,
     Select,
+    SelectionList,
     Static,
 )
+from textual.widgets.selection_list import Selection
 
 from .app import JobController, LogEvent
+from .languages import LANGUAGES, resolve_language
 from .ui import messages
 from .ui.model import FormState, ViewState
 from .ui.prefs import PrefsStore
@@ -213,6 +216,11 @@ class TuiApp(App):
     Input, Select {
         margin-bottom: 0;
     }
+    #subtitles-list {
+        height: 8;
+        border: solid $border;
+        margin-bottom: 0;
+    }
     Checkbox {
         height: auto;
         margin-top: 0;
@@ -332,9 +340,20 @@ class TuiApp(App):
                     yield Label('Output directory', classes='field-label')
                     yield Input(id='outdir', compact=True)
                     yield Label('Subtitles (optional)', classes='field-label')
+                    yield SelectionList(
+                        *[
+                            Selection(
+                                '%s (%s)' % (option.name, option.code),
+                                option.code,
+                            )
+                            for option in LANGUAGES
+                        ],
+                        id='subtitles-list',
+                    )
+                    yield Label('Other languages (optional)', classes='field-label')
                     yield Input(
-                        placeholder='en, zh-CN',
-                        id='subtitles',
+                        placeholder='e.g. cs, ro, Swedish',
+                        id='subtitles-custom',
                         compact=True,
                     )
                     yield Static(messages.SUBTITLES_HELP, classes='hint')
@@ -426,19 +445,38 @@ class TuiApp(App):
         self.query_one('#cookies', Input).value = form.cookies_file
         self.query_one('#slug', Input).value = form.slug
         self.query_one('#outdir', Input).value = form.outdir
-        self.query_one('#subtitles', Input).value = form.subtitle_langs_text
         self.query_one('#mode', Select).value = 'spec' if form.is_spec else 'course'
         self.query_one('#quiz', Checkbox).value = bool(form.include_quiz)
         self.query_one('#force', Checkbox).value = bool(form.force)
 
+        subtitles_list = self.query_one('#subtitles-list', SelectionList)
+        for code in list(subtitles_list.selected):
+            subtitles_list.deselect(code)
+        custom_codes = []
+        for raw in [
+            part.strip() for part in form.subtitle_langs_text.split(',') if part.strip()
+        ]:
+            resolved = resolve_language(raw)
+            if resolved is not None:
+                subtitles_list.select(resolved)
+            else:
+                custom_codes.append(raw)
+        self.query_one('#subtitles-custom', Input).value = ', '.join(custom_codes)
+
     def _collect_form(self):
+        selected_subtitles = list(
+            self.query_one('#subtitles-list', SelectionList).selected
+        )
+        custom_subtitles = self.query_one('#subtitles-custom', Input).value.strip()
+        if custom_subtitles:
+            selected_subtitles.append(custom_subtitles)
         return FormState(
             cookies_file=self.query_one('#cookies', Input).value.strip(),
             slug=self.query_one('#slug', Input).value.strip(),
             outdir=self.query_one('#outdir', Input).value.strip(),
             is_spec=self.query_one('#mode', Select).value == 'spec',
             include_quiz=self.query_one('#quiz', Checkbox).value,
-            subtitle_langs_text=self.query_one('#subtitles', Input).value.strip(),
+            subtitle_langs_text=','.join(selected_subtitles),
             force=self.query_one('#force', Checkbox).value,
         )
 
@@ -454,7 +492,7 @@ class TuiApp(App):
             'cookies_file': '#cookies',
             'slug': '#slug',
             'outdir': '#outdir',
-            'subtitle_langs': '#subtitles',
+            'subtitle_langs': '#subtitles-custom',
         }
         for field in mapping:
             if field in errors:
@@ -573,7 +611,8 @@ class TuiApp(App):
             ('#cookies', Input),
             ('#slug', Input),
             ('#outdir', Input),
-            ('#subtitles', Input),
+            ('#subtitles-list', SelectionList),
+            ('#subtitles-custom', Input),
             ('#mode', Select),
             ('#quiz', Checkbox),
             ('#force', Checkbox),

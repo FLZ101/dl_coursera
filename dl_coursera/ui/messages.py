@@ -16,8 +16,9 @@ QUIZ_CONFIRM = (
 )
 
 SUBTITLES_HELP = (
-    'Comma-separated language codes without spaces, e.g. en,zh-CN. '
-    'Leave empty for the default: the only available language, or English if available.'
+    'Choose one or more languages, or leave empty for the default: '
+    'the only available language, or English if available. '
+    'You can also type language names or codes such as English, Swedish, or zh-CN.'
 )
 
 COOKIES_HELP = (

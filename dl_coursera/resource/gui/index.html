@@ -75,12 +75,19 @@
             <input id="outdir" name="outdir" type="text" autocomplete="off" spellcheck="false" />
             <p class="field-error" id="error-outdir"></p>
 
-            <label for="subtitle-langs">Subtitles (optional)</label>
+            <label id="subtitles-label">Subtitles (optional)</label>
+            <div
+              id="subtitle-chips"
+              class="chip-grid"
+              role="group"
+              aria-labelledby="subtitles-label"
+            ></div>
+            <label for="subtitles-custom">Other languages (optional)</label>
             <input
-              id="subtitle-langs"
+              id="subtitles-custom"
               name="subtitle_langs_text"
               type="text"
-              placeholder="en, zh-CN"
+              placeholder="e.g. cs, ro, Swedish"
               autocomplete="off"
               spellcheck="false"
             />

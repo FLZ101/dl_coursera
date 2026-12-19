@@ -15,6 +15,7 @@ from .Crawler import Crawler, login
 from .DLTaskGatherer import DLTaskGatherer
 from .Downloader import DownloaderBuiltin
 from .define import *
+from .languages import parse_subtitle_languages
 from .lib.misc import change_ext
 from .lib.TaskScheduler import TaskScheduler
 
@@ -194,14 +195,7 @@ class JobCancelled(Exception):
 
 
 def parse_subtitles(value):
-    if not value:
-        return None
-    langs = value.split(',')
-    if any(not lang or lang != lang.strip() for lang in langs):
-        raise ValueError(
-            '--subtitles must be comma-separated language codes without spaces'
-        )
-    return langs
+    return parse_subtitle_languages(value)
 
 
 def validate_config(config: JobConfig) -> list[FieldError]:
@@ -223,15 +217,10 @@ def validate_config(config: JobConfig) -> list[FieldError]:
         errors.append(FieldError('outdir', 'Choose an output directory'))
 
     if config.subtitle_langs is not None:
-        for lang in config.subtitle_langs:
-            if not lang or lang != lang.strip():
-                errors.append(
-                    FieldError(
-                        'subtitle_langs',
-                        'Subtitles must be language codes without spaces',
-                    )
-                )
-                break
+        try:
+            parse_subtitles(config.subtitle_langs)
+        except ValueError as exc:
+            errors.append(FieldError('subtitle_langs', str(exc)))
 
     return errors
 

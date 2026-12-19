@@ -13,6 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlparse
 
 from .app import FinishedEvent, JobController
+from .languages import ui_languages
 from .resource import load_resource
 from .ui import messages
 from .ui.model import FormState, ViewState
@@ -166,6 +167,7 @@ class _RequestHandler(BaseHTTPRequestHandler):
                         'ok': True,
                         'prefs': self.gui.prefs.load(),
                         'defaults': {'outdir': messages.default_outdir()},
+                        'languages': ui_languages(),
                         'messages': {
                             'quiz_warning': messages.QUIZ_WARNING,
                             'quiz_confirm': messages.QUIZ_CONFIRM,

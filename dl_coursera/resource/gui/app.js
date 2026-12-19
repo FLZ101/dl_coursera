@@ -13,7 +13,8 @@
     cookiesHelp: document.getElementById('cookies-help'),
     slug: document.getElementById('slug'),
     outdir: document.getElementById('outdir'),
-    subtitleLangs: document.getElementById('subtitle-langs'),
+    subtitleChips: document.getElementById('subtitle-chips'),
+    subtitleCustom: document.getElementById('subtitles-custom'),
     subtitlesHelp: document.getElementById('subtitles-help'),
     includeQuiz: document.getElementById('include-quiz'),
     quizWarning: document.getElementById('quiz-warning'),
@@ -49,6 +50,7 @@
 
   var uploadFile = null;
   var sharedMessages = {};
+  var languagesRendered = false;
   var pollTimer = null;
   var missingPollCount = 0;
   var lastState = 'idle';
@@ -119,9 +121,73 @@
       return 'cookies-file';
     }
     if (field === 'subtitle_langs') {
-      return 'subtitle-langs';
+      return 'subtitles-custom';
     }
     return field;
+  }
+
+  function renderLanguageChips(languages) {
+    if (languagesRendered || !Array.isArray(languages)) {
+      return;
+    }
+    languagesRendered = true;
+    languages.forEach(function (lang) {
+      var label = document.createElement('label');
+      label.className = 'chip';
+      label.title = lang.name + ' (' + lang.code + ')';
+      var input = document.createElement('input');
+      input.type = 'checkbox';
+      input.value = lang.code;
+      var span = document.createElement('span');
+      var nameSpan = document.createElement('span');
+      nameSpan.textContent = lang.name;
+      span.appendChild(nameSpan);
+      var codeEl = document.createElement('small');
+      codeEl.textContent = lang.code;
+      span.appendChild(codeEl);
+      label.appendChild(input);
+      label.appendChild(span);
+      els.subtitleChips.appendChild(label);
+    });
+  }
+
+  function setSubtitleSelection(codes) {
+    if (!Array.isArray(codes)) {
+      return;
+    }
+    var inputs = Array.from(
+      els.subtitleChips.querySelectorAll('input[type="checkbox"]')
+    );
+    var byLower = {};
+    inputs.forEach(function (input) {
+      input.checked = false;
+      byLower[input.value.toLowerCase()] = input;
+    });
+    var custom = [];
+    codes.forEach(function (code) {
+      var input = byLower[String(code).toLowerCase()];
+      if (input) {
+        input.checked = true;
+      } else {
+        custom.push(code);
+      }
+    });
+    if (custom.length) {
+      els.subtitleCustom.value = custom.join(', ');
+    }
+  }
+
+  function collectSubtitleText() {
+    var selected = Array.from(
+      els.subtitleChips.querySelectorAll('input[type="checkbox"]:checked')
+    ).map(function (input) {
+      return input.value;
+    });
+    var custom = els.subtitleCustom.value.trim();
+    if (custom) {
+      selected.push(custom);
+    }
+    return selected.join(',');
   }
 
   function selectedMode() {
@@ -187,6 +253,7 @@
           return;
         }
         applyMessages(data.messages);
+        renderLanguageChips(data.languages || []);
         if (!prefsLoaded) {
           prefsLoaded = true;
           var prefs = data.prefs || {};
@@ -199,8 +266,8 @@
           if (prefs.is_spec !== undefined) {
             setSelectedMode(Boolean(prefs.is_spec));
           }
-          if (!els.subtitleLangs.value && Array.isArray(prefs.subtitle_langs)) {
-            els.subtitleLangs.value = prefs.subtitle_langs.join(',');
+          if (Array.isArray(prefs.subtitle_langs)) {
+            setSubtitleSelection(prefs.subtitle_langs);
           }
         }
       })
@@ -360,7 +427,7 @@
       outdir: els.outdir.value.trim(),
       is_spec: selectedMode() === 'spec',
       include_quiz: els.includeQuiz.checked,
-      subtitle_langs_text: els.subtitleLangs.value.trim(),
+      subtitle_langs_text: collectSubtitleText(),
       force: els.forceDownload.checked,
     };
 
@@ -451,6 +518,20 @@
     updateCookiesStatus();
   });
 
+  els.subtitleChips.addEventListener('change', function () {
+    var errorEl = document.getElementById('error-subtitle_langs');
+    if (errorEl) {
+      errorEl.textContent = '';
+    }
+    els.subtitleCustom.classList.remove('invalid');
+  });
+  els.subtitleCustom.addEventListener('input', function () {
+    var errorEl = document.getElementById('error-subtitle_langs');
+    if (errorEl) {
+      errorEl.textContent = '';
+    }
+    els.subtitleCustom.classList.remove('invalid');
+  });
   els.includeQuiz.addEventListener('change', updateQuizWarning);
   els.form.addEventListener('submit', handleSubmit);
   els.cancelBtn.addEventListener('click', handleCancel);

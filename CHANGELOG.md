@@ -6,6 +6,7 @@
 * (04) Adds cooperative job cancellation
 * (05) Builds standalone CLI/TUI and GUI executables for Linux, macOS, and Windows
 * (06) Adds offline unit tests for the service layer, shared UI model, web server, and TUI
+* (07) Makes subtitle selection friendlier: language chips in the web GUI, a language list in the TUI, and friendly name/code parsing for `--subtitles` (spaces, names, aliases, `auto`)
 
 ## 1.1.0
 
