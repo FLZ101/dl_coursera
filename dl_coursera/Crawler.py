@@ -498,7 +498,7 @@ class Crawler:
         def crawl_spec(*, spec):
             d = Crawler._get(sess, URL_SPEC(spec['slug']))
             if 'elements' not in d:
-                raise SpecNotExistExcepton(spec['slug'])
+                raise SpecNotExistException(spec['slug'])
 
             _ = d['elements'][0]
             spec['id'] = _['id']
@@ -528,12 +528,12 @@ class Crawler:
         @ts.register_task(
             priority=PRIO_COURSE,
             ttl=3,
-            format_kwargs=lambda _: format_dict({'cource': _['course']['slug']}),
+            format_kwargs=lambda _: format_dict({'course': _['course']['slug']}),
         )
         def crawl_course(*, course):
             d = Crawler._get(sess, URL_COURSE_1(course['slug']))
             if 'elements' not in d:
-                raise CourseNotExistExcepton(course['slug'])
+                raise CourseNotExistException(course['slug'])
 
             _ = d['elements'][0]
             course['name'] = _['name']
@@ -666,7 +666,7 @@ class Crawler:
         @ts.register_task(
             priority=PRIO_COURSE_MATERIAL,
             ttl=3,
-            format_kwargs=lambda _: format_dict({'cource': _['course']['slug']}),
+            format_kwargs=lambda _: format_dict({'course': _['course']['slug']}),
         )
         def crawl_course_references(*, course):
             _crawl_course_ref(course)
@@ -675,7 +675,7 @@ class Crawler:
             priority=PRIO_COURSE_MATERIAL,
             ttl=3,
             format_kwargs=lambda _: format_dict(
-                {'cource': _['course']['slug'], 'id_ref': _['id_ref']}
+                {'course': _['course']['slug'], 'id_ref': _['id_ref']}
             ),
         )
         def crawl_course_reference(*, course, id_ref):

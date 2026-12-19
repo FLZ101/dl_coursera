@@ -249,4 +249,4 @@ class DownloaderAria2_rpc(Downloader):
         try:
             self._client.system.listMethods()
         except ConnectionError:
-            raise DownloaderCanNotWork('fail to connnect to the XML-RPC server')
+            raise DownloaderCanNotWork('fail to connect to the XML-RPC server')

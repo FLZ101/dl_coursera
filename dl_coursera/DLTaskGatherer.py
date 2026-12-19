@@ -27,7 +27,7 @@ def _normalize_subtitle_lang(lang):
 
 class DLTaskGatherer:
     def __init__(self, *, soc, outdir, subtitle_langs=None, force=False):
-        # "soc" means "sepc or course"
+        # "soc" means "spec or course"
         assert soc['type'] in ['Spec', 'Course']
 
         self._soc = soc

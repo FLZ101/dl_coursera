@@ -110,13 +110,13 @@ class DlCourseraException(Exception):
     pass
 
 
-class SpecNotExistExcepton(DlCourseraException):
+class SpecNotExistException(DlCourseraException):
     def __init__(self, slug):
         super().__init__('The specialization %s does not exist' % slug)
         self.slug = slug
 
 
-class CourseNotExistExcepton(DlCourseraException):
+class CourseNotExistException(DlCourseraException):
     def __init__(self, slug):
         super().__init__('The course %s does not exist' % slug)
         self.slug = slug

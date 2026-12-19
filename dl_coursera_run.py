@@ -107,12 +107,12 @@ def crawl(cookies_file, slug, outdir, is_spec, include_quiz=False):
             resp = sess.get(URL_SPEC(slug), timeout=REQUEST_TIMEOUT)
             resp.raise_for_status()
             if 'elements' not in resp.json():
-                raise SpecNotExistExcepton(slug)
+                raise SpecNotExistException(slug)
         else:
             resp = sess.get(URL_COURSE_1(slug), timeout=REQUEST_TIMEOUT)
             resp.raise_for_status()
             if 'elements' not in resp.json():
-                raise CourseNotExistExcepton(slug)
+                raise CourseNotExistException(slug)
 
         # Check whether the cookies_file expires
 
