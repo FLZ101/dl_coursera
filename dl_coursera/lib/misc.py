@@ -50,10 +50,21 @@ def parse_version(s: str):
 def get_latest_app_version():
     import requests
 
-    resp = requests.get('https://pypi.org/pypi/dl-coursera/json')
+    resp = requests.get('https://pypi.org/pypi/dl-coursera/json', timeout=5)
+    resp.raise_for_status()
     d = resp.json()
 
-    return parse_version(max(d['releases'].keys()))
+    versions = []
+    for key in d['releases']:
+        try:
+            versions.append(parse_version(key))
+        except ValueError:
+            continue
+
+    if not versions:
+        raise ValueError('No valid releases found on PyPI')
+
+    return max(versions)
 
 
 def get_current_app_version():

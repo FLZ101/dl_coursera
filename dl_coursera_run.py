@@ -272,9 +272,12 @@ def main():
 
     args = vars(parser.parse_args())
 
-    latest_version = get_latest_app_version()
+    try:
+        latest_version = get_latest_app_version()
+    except Exception:
+        latest_version = None
     current_version = get_current_app_version()
-    if latest_version > current_version:
+    if latest_version is not None and latest_version > current_version:
         msg = textwrap.dedent(
             f"A newer version {latest_version} is available.",
         )
