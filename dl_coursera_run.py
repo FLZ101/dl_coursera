@@ -173,7 +173,7 @@ def gather_dl_tasks(outdir, soc, subtitle_langs=None):
 
 def download(dl_tasks):
     if len(dl_tasks) == 0:
-        return
+        return []
 
     with TaskScheduler() as ts:
         with tqdm(
@@ -191,7 +191,7 @@ def download(dl_tasks):
 
             ts.start(n_worker=1, hook_done=_hook_done, hook_retry=_hook_retry)
             _cls_downloader = DownloaderBuiltin
-            _cls_downloader(dl_tasks=dl_tasks, ts=ts).download()
+            return _cls_downloader(dl_tasks=dl_tasks, ts=ts).download()
 
 
 def config_logger(logfile: str):
@@ -286,9 +286,21 @@ def main():
 
     dl_tasks = gather_dl_tasks(outdir, soc, args['subtitles'])
 
-    download(dl_tasks)
+    failures = download(dl_tasks)
 
     sys.stderr.flush()
+    if failures:
+        for failure in failures:
+            print(
+                'Failed to download: %s' % failure.get('url', failure),
+                file=sys.stderr,
+            )
+        print(
+            '%d download(s) failed. See the log for details.' % len(failures),
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
     print('Done :-)')
 
 
