@@ -133,7 +133,7 @@ class TuiTestCase(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(warning.display)
 
             await pilot.click('#start')
-            await pilot.pause()
+            await pilot.pause(0.4)
             self.assertIsInstance(self.app.screen, ConfirmScreen)
             self.assertEqual(self.controller.started, [])
 
@@ -152,7 +152,7 @@ class TuiTestCase(unittest.IsolatedAsyncioTestCase):
         async with self.app.run_test(size=(120, 40)) as pilot:
             await pilot.pause()
             await pilot.press('f1')
-            await pilot.pause()
+            await pilot.pause(0.4)
             self.assertIsInstance(self.app.screen, HelpScreen)
             await pilot.press('escape')
             await pilot.pause()

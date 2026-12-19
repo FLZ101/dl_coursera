@@ -4,6 +4,7 @@ from textual import on
 from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
+from textual.css.query import NoMatches
 from textual.screen import ModalScreen
 from textual.widgets import (
     Button,
@@ -304,6 +305,7 @@ class TuiApp(App):
         self.controller.add_listener(self._listener)
         self._cancel_requested = False
         self._last_log_len = 0
+        self._closing = False
 
     def _on_controller_event(self, event):
         self._events.put(event)
@@ -445,6 +447,7 @@ class TuiApp(App):
         self.query_one('#cookies', Input).focus()
 
     def on_unmount(self):
+        self._closing = True
         self.controller.remove_listener(self._listener)
 
     def _set_form(self, form):
@@ -730,10 +733,17 @@ class TuiApp(App):
             self._cancel_requested = False
 
     def _refresh_view(self):
-        self._drain_events()
-        snapshot = self.controller.snapshot()
-        view = ViewState.from_snapshot(snapshot)
-        self._render_view(view)
+        if self._closing:
+            return
+        if len(self.screen_stack) > 1:
+            return
+        try:
+            self._drain_events()
+            snapshot = self.controller.snapshot()
+            view = ViewState.from_snapshot(snapshot)
+            self._render_view(view)
+        except NoMatches:
+            return
 
 
 def main():
