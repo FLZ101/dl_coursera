@@ -37,8 +37,10 @@ class TmpFile:
         return filename
 
     def __exit__(self, exc_type, exc_value, traceback):
-        # os.remove(self._filename)
-        pass
+        try:
+            os.remove(self._filename)
+        except FileNotFoundError:
+            pass
 
 
 def parse_version(s: str):
