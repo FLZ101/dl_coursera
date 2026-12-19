@@ -165,9 +165,9 @@ def crawl(cookies_file, slug, outdir, is_spec, include_quiz=False):
     return soc
 
 
-def gather_dl_tasks(outdir, soc, subtitle_langs=None):
+def gather_dl_tasks(outdir, soc, subtitle_langs=None, force=False):
     return DLTaskGatherer(
-        soc=soc, outdir=outdir, subtitle_langs=subtitle_langs
+        soc=soc, outdir=outdir, subtitle_langs=subtitle_langs, force=force
     ).gather()
 
 
@@ -250,6 +250,11 @@ def main():
         help='include quizzes',
     )
     parser.add_argument(
+        '--force',
+        action='store_true',
+        help='re-download files even if they already exist',
+    )
+    parser.add_argument(
         '--subtitles',
         metavar='LANGUAGES',
         default=None,
@@ -284,7 +289,7 @@ def main():
 
     soc = crawl(args['cookies'], slug, outdir, args['spec'], args['quiz'])
 
-    dl_tasks = gather_dl_tasks(outdir, soc, args['subtitles'])
+    dl_tasks = gather_dl_tasks(outdir, soc, args['subtitles'], args['force'])
 
     failures = download(dl_tasks)
 

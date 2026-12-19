@@ -26,13 +26,14 @@ def _normalize_subtitle_lang(lang):
 
 
 class DLTaskGatherer:
-    def __init__(self, *, soc, outdir, subtitle_langs=None):
+    def __init__(self, *, soc, outdir, subtitle_langs=None, force=False):
         # "soc" means "sepc or course"
         assert soc['type'] in ['Spec', 'Course']
 
         self._soc = soc
         self._outdir = outdir
         self._subtitle_langs = subtitle_langs
+        self._force = force
 
         self._et = ExploringTree()
         self._resource_node = self._et.see('%s/resource' % self._soc['slug'])
@@ -70,7 +71,14 @@ class DLTaskGatherer:
         return os.path.abspath(os.path.join(self._outdir, s))
 
     def _add_dl_task(self, url, s):
-        self._dl_tasks.append({'url': url, 'filename': self._path(s)})
+        filename = self._path(s)
+        if (
+            not self._force
+            and os.path.exists(filename)
+            and os.path.getsize(filename) > 0
+        ):
+            return
+        self._dl_tasks.append({'url': url, 'filename': filename})
 
     def _add_file_task(self, data, s):
         self._file_tasks.append({'data': data, 'filename': self._path(s)})
