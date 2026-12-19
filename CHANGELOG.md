@@ -1,4 +1,4 @@
-## Unreleased
+## 1.2.0
 
 * (01) Adds a local web GUI (`dl_coursera --gui` / `dl_coursera_gui`) with bundled HTML/CSS/JS assets
 * (02) Adds a Textual-based terminal UI (`dl_coursera --tui`, or automatic when run with no arguments in an interactive terminal)
@@ -6,7 +6,7 @@
 * (04) Adds cooperative job cancellation
 * (05) Builds standalone CLI/TUI and GUI executables for Linux, macOS, and Windows
 * (06) Adds offline unit tests for the service layer, shared UI model, web server, and TUI
-* (07) Makes subtitle selection friendlier: language chips in the web GUI, a language list in the TUI, and friendly name/code parsing for `--subtitles` (spaces, names, aliases, `auto`)
+* (07) Makes subtitle selection friendlier: language lists in the web GUI and TUI, and friendly name/code parsing for `--subtitles` (spaces, names, aliases, `auto`)
 
 ## 1.1.0
 
