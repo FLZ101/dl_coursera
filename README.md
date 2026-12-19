@@ -18,10 +18,46 @@ $ pip install -U dl_coursera
 $ dl_coursera --version
 ```
 
-Alternatively, you can download `dl_coursera` as a single executable from [https://github.com/FLZ101/dl_coursera/releases/](https://github.com/FLZ101/dl_coursera/releases/). **Note**:
+Alternatively, you can download `dl_coursera` as a single executable (and
+`dl_coursera_gui` for the web GUI) from [https://github.com/FLZ101/dl_coursera/releases/](https://github.com/FLZ101/dl_coursera/releases/). **Note**:
 
 * This may not work if your OS is outdated
 * On Windows, SmartScreen may prevent execution of the executable
+
+## GUI and TUI
+
+In addition to the CLI, `dl_coursera` includes a local web GUI and a terminal UI.
+All web UI assets (HTML/CSS/JS) are bundled with the package and executables; no
+internet connection is required to load the interface.
+
+* Launch the web GUI and open it in your default browser:
+
+  ```
+  $ dl_coursera --gui
+  # or
+  $ dl_coursera_gui
+  ```
+
+  Useful options: `--no-browser`, `--port PORT`, `--host 127.0.0.1`. The server
+  binds to a loopback address only and stops when you quit the app or press
+  Ctrl+C in the terminal.
+
+* Launch the terminal UI:
+
+  ```
+  $ dl_coursera --tui
+  ```
+
+  Running `dl_coursera` with no arguments from an interactive terminal also opens
+  the TUI. In the TUI, use `Tab` to move between fields, `Enter` to submit,
+  `Esc` to cancel a running job, `F1` for help, and `Ctrl+Q` to quit.
+
+* Existing CLI usage with `--cookies` and a slug continues to work unchanged.
+
+The GUI and TUI both support choosing a cookies file, course/specialization mode,
+output directory, subtitle languages, quiz inclusion, and force re-download. Both
+warn when quizzes are enabled because crawling quizzes may start a real quiz
+attempt on your Coursera account.
 
 ## How-to
 

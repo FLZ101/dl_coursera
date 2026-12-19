@@ -1,3 +1,12 @@
+## Unreleased
+
+* (01) Adds a local web GUI (`dl_coursera --gui` / `dl_coursera_gui`) with bundled HTML/CSS/JS assets
+* (02) Adds a Textual-based terminal UI (`dl_coursera --tui`, or automatic when run with no arguments in an interactive terminal)
+* (03) Shares validation, view state, error messages, cancellation, and preferences across CLI, TUI, and web GUI
+* (04) Adds cooperative job cancellation
+* (05) Builds standalone CLI/TUI and GUI executables for Linux, macOS, and Windows
+* (06) Adds offline unit tests for the service layer, shared UI model, web server, and TUI
+
 ## 1.1.0
 
 * (01) Not check userId in cookies

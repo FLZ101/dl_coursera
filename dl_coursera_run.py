@@ -84,7 +84,7 @@ class _CliProgress:
                     setattr(self, attr, None)
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(
         allow_abbrev=False,
         add_help=True,
@@ -96,8 +96,35 @@ def main():
             """),
     )
     parser.add_argument(
+        '--gui',
+        action='store_true',
+        help='launch the local web GUI and open it in the browser',
+    )
+    parser.add_argument(
+        '--tui',
+        action='store_true',
+        help='launch the terminal UI (requires an interactive terminal)',
+    )
+    parser.add_argument(
+        '--no-browser',
+        action='store_true',
+        help='with --gui, do not open the default browser',
+    )
+    parser.add_argument(
+        '--host',
+        default='127.0.0.1',
+        choices=['127.0.0.1', 'localhost', '::1'],
+        help='with --gui, loopback address to bind (default: 127.0.0.1)',
+    )
+    parser.add_argument(
+        '--port',
+        type=int,
+        default=0,
+        help='with --gui, port to bind; 0 picks a free port (default: 0)',
+    )
+    parser.add_argument(
         '--cookies',
-        required=True,
+        required=False,
         metavar='COOKIES_FILE',
         help='path of the cookies file',
     )
@@ -131,9 +158,38 @@ def main():
     parser.add_argument(
         '--version', action='version', version='%%(prog)s %s' % dl_coursera.app_version
     )
-    parser.add_argument('slug', help='slug of the specialization/course')
+    parser.add_argument('slug', nargs='?', help='slug of the specialization/course')
 
-    args = vars(parser.parse_args())
+    args = vars(parser.parse_args(argv))
+
+    if args['gui']:
+        if args['tui']:
+            parser.error('--gui and --tui cannot be used together')
+        from dl_coursera_gui import main as gui_main
+
+        gui_argv = ['--host', args['host'], '--port', str(args['port'])]
+        if args['no_browser']:
+            gui_argv.append('--no-browser')
+        return gui_main(gui_argv)
+
+    is_tty = sys.stdin.isatty() and sys.stdout.isatty()
+    if args['tui'] or (not args['cookies'] and not args['slug'] and is_tty):
+        if args['cookies'] or args['slug']:
+            parser.error('--tui does not accept download arguments')
+        if not is_tty:
+            print('The TUI requires an interactive terminal.', file=sys.stderr)
+            sys.exit(2)
+        from dl_coursera.tui import main as tui_main
+
+        return tui_main()
+
+    if not args['cookies'] and not args['slug']:
+        parser.print_help()
+        sys.exit(2)
+    if not args['cookies']:
+        parser.error('the following arguments are required: --cookies')
+    if not args['slug']:
+        parser.error('the following arguments are required: slug')
 
     try:
         latest_version = get_latest_app_version()

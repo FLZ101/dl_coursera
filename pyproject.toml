@@ -38,6 +38,7 @@ dependencies = [
     "Jinja2>=3.1.6",
     "lxml>=6.0.0",
     "requests>=2.32.4",
+    "textual>=8.0.0",
     "tqdm>=4.67.1",
 ]
 
@@ -63,9 +64,10 @@ Changelog = "https://github.com/FLZ101/dl_coursera/blob/master/CHANGELOG.md"
 
 [project.scripts]
 dl_coursera = "dl_coursera_run:main"
+dl_coursera_gui = "dl_coursera_gui:main"
 
 [tool.setuptools]
-py-modules = ["dl_coursera_run"]
+py-modules = ["dl_coursera_run", "dl_coursera_gui"]
 
 [tool.setuptools.dynamic]
 version = { attr = "dl_coursera.__version__" }
@@ -75,7 +77,13 @@ where = ["."]
 include = ["dl_coursera*"]
 
 [tool.setuptools.package-data]
-"dl_coursera.resource" = ["*.zip", "template/*"]
+"dl_coursera.resource" = [
+    "*.zip",
+    "template/*",
+    "gui/*",
+    "gui/vendor/*",
+    "gui/vendor/*/*",
+]
 
 [tool.black]
 skip-string-normalization = true

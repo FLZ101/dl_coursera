@@ -104,36 +104,104 @@ def _sign_windows_executable(exe):
         os.unlink(pfx_path)
 
 
-def main():
-    outdir = f'{app_name}-{app_version}-nuitka-{platform.system()}-{platform.machine()}'
-    exe = app_name
-    if platform.system() == 'Windows':
-        exe += '.exe'
-
+def _build_nuitka(script, exe, outdir, extra_args=()):
     env = dict(os.environ)
     env['PYTHONPATH'] = os.getcwd()
-    subprocess.run(
-        f"""python -m nuitka
-            --follow-imports --standalone --onefile --assume-yes-for-downloads
-            --include-module=lxml.etree
-            --include-package-data=dl_coursera.resource
-            --output-dir=__data/{outdir}
-            --output-filename={exe}
-            dl_coursera_run.py""".split(),
-        check=True,
-        env=env,
+    cmd = [
+        'python',
+        '-m',
+        'nuitka',
+        '--follow-imports',
+        '--standalone',
+        '--onefile',
+        '--assume-yes-for-downloads',
+        '--include-module=lxml.etree',
+        '--include-package-data=dl_coursera.resource',
+        '--include-package-data=textual',
+        '--output-dir=__data/' + outdir,
+        '--output-filename=' + exe,
+        *extra_args,
+        script,
+    ]
+    subprocess.run(cmd, check=True, env=env)
+
+
+def _smoke_gui(exe_path):
+    import queue
+    import threading
+    import time
+    import urllib.request
+
+    proc = subprocess.Popen(
+        [exe_path, '--no-browser', '--port', '0'],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
     )
+    lines = queue.Queue()
+
+    def _reader():
+        for line in proc.stdout:
+            lines.put(line)
+
+    threading.Thread(target=_reader, daemon=True).start()
+
+    url = None
+    deadline = time.time() + 30
+    while time.time() < deadline:
+        try:
+            line = lines.get(timeout=0.2)
+        except queue.Empty:
+            if proc.poll() is not None:
+                break
+            continue
+        if 'running at ' in line:
+            url = line.split('running at ', 1)[1].strip()
+            break
+
+    try:
+        if not url:
+            raise RuntimeError('GUI server did not report a URL')
+        with urllib.request.urlopen(url, timeout=10) as resp:
+            body = resp.read()
+            if resp.status != 200 or b'api-token' not in body:
+                raise RuntimeError('GUI server did not serve the UI')
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+
+
+def main():
+    outdir = f'{app_name}-{app_version}-nuitka-{platform.system()}-{platform.machine()}'
+    ext = '.exe' if platform.system() == 'Windows' else ''
+    cli_exe = app_name + ext
+    gui_exe = 'dl_coursera_gui' + ext
+
+    _build_nuitka('dl_coursera_run.py', cli_exe, outdir)
+    gui_extra = (
+        ['--windows-console-mode=disable'] if platform.system() == 'Windows' else []
+    )
+    _build_nuitka('dl_coursera_gui.py', gui_exe, outdir, gui_extra)
 
     os.chdir('__data')
 
-    subprocess.run([os.path.join(outdir, exe), '--version'], check=True)
-    subprocess.run([os.path.join(outdir, exe), '--help'], check=True)
+    subprocess.run([os.path.join(outdir, cli_exe), '--version'], check=True)
+    subprocess.run([os.path.join(outdir, cli_exe), '--help'], check=True)
+    subprocess.run([os.path.join(outdir, gui_exe), '--version'], check=True)
+    _smoke_gui(os.path.join(outdir, gui_exe))
 
-    shutil.rmtree(os.path.join(outdir, 'dl_coursera_run.build'))
-    shutil.rmtree(os.path.join(outdir, 'dl_coursera_run.dist'))
-    shutil.rmtree(os.path.join(outdir, 'dl_coursera_run.onefile-build'))
+    for script_name in ('dl_coursera_run', 'dl_coursera_gui'):
+        for suffix in ('.build', '.dist', '.onefile-build'):
+            shutil.rmtree(
+                os.path.join(outdir, script_name + suffix),
+                ignore_errors=True,
+            )
     if platform.system() == 'Windows':
-        _sign_windows_executable(os.path.join(outdir, exe))
+        _sign_windows_executable(os.path.join(outdir, cli_exe))
+        _sign_windows_executable(os.path.join(outdir, gui_exe))
     shutil.make_archive(
         base_name=outdir, format="zip", root_dir=outdir, base_dir='.', verbose=True
     )
