@@ -217,7 +217,7 @@ class TuiApp(App):
         margin-bottom: 0;
     }
     #subtitles-list {
-        height: 8;
+        height: 6;
         border: solid $border;
         margin-bottom: 0;
     }
@@ -234,11 +234,15 @@ class TuiApp(App):
         margin-right: 1;
     }
     #progress-head {
+        width: 100%;
         height: auto;
     }
     #progress-title {
         width: 1fr;
         text-style: bold;
+    }
+    #elapsed {
+        width: auto;
     }
     #status-text {
         height: auto;
@@ -271,6 +275,7 @@ class TuiApp(App):
         border: round $error;
     }
     #log-head {
+        width: 100%;
         height: auto;
     }
     #log-title {
@@ -424,6 +429,7 @@ class TuiApp(App):
                     markup=False,
                     highlight=False,
                     wrap=True,
+                    min_width=1,
                 )
         yield Static(
             'Tab focus · Enter submit · Esc cancel · F1 help · Ctrl+Q quit',
