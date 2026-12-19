@@ -82,9 +82,13 @@ class FuncTask(Task):
 
 
 class TaskScheduler:
-    def __init__(self, *, retry_backoff=1.0):
+    def __init__(self, *, retry_backoff=1.0, cancel_event=None):
         self._retry_backoff = retry_backoff
+        self._cancel_event = cancel_event
         self._init()
+
+    def is_cancelled(self):
+        return self._cancel_event is not None and self._cancel_event.is_set()
 
     def _init(self):
         self._q = queue.PriorityQueue()
@@ -200,6 +204,11 @@ class TaskScheduler:
                 logging.debug('shutdowned')
                 break
 
+            if self.is_cancelled():
+                logging.info('[Cancelled] %s' % task)
+                self._q.task_done()
+                continue
+
             try:
                 logging.info('[.....] %s' % task)
                 task.run()
@@ -207,10 +216,15 @@ class TaskScheduler:
                     self._hook_done()
             except Exception:
                 tb_msg = traceback.format_exc()
-                if task.should_run():
+                if self.is_cancelled():
+                    logging.info('[Cancelled] %s' % task)
+                elif task.should_run():
                     delay = self._retry_backoff * (2 ** (task.attempts - 1))
                     if delay > 0:
-                        time.sleep(delay)
+                        if self._cancel_event is not None:
+                            self._cancel_event.wait(delay)
+                        else:
+                            time.sleep(delay)
                     self.retry_task(task)
                     logging.warning(
                         '[Retry later, attempt %d] %s\n%s'

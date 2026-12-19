@@ -21,6 +21,10 @@ class DownloaderCanNotWork(Exception):
     pass
 
 
+class DownloadCancelled(Exception):
+    pass
+
+
 _url_pattern_github = re.compile(r'https://github.com/([^/]+)/([^/]+)/blob/(.+)')
 
 
@@ -32,8 +36,9 @@ def _fix_url(url):
 
 
 class Downloader:
-    def __init__(self, *, dl_tasks):
+    def __init__(self, *, dl_tasks, cancel_event=None):
         self._dl_tasks = dl_tasks
+        self._cancel_event = cancel_event
 
         for _ in self._dl_tasks:
             _['url'] = _fix_url(_['url'])
@@ -59,6 +64,8 @@ class DownloaderTS(Downloader):
         self.check()
 
         for _ in self._dl_tasks:
+            if self._cancel_event is not None and self._cancel_event.is_set():
+                break
             self._dl(url=_['url'], filename=_['filename'])
 
         failures = self._ts.wait()
@@ -69,13 +76,20 @@ class DownloaderBuiltin(DownloaderTS):
     def _dl(self, *, url, filename):
         os.makedirs(os.path.dirname(filename), exist_ok=True)
         tmp_filename = filename + '.part'
+        cancel_event = getattr(self, '_cancel_event', None)
 
         try:
             with requests.get(url, stream=True, timeout=REQUEST_TIMEOUT) as r:
                 r.raise_for_status()
                 r.raw.decode_content = True
                 with open(tmp_filename, 'wb') as ofs:
-                    shutil.copyfileobj(r.raw, ofs)
+                    while True:
+                        if cancel_event is not None and cancel_event.is_set():
+                            raise DownloadCancelled()
+                        chunk = r.raw.read(1024 * 1024)
+                        if not chunk:
+                            break
+                        ofs.write(chunk)
             os.replace(tmp_filename, filename)
         except BaseException:
             try:

@@ -358,6 +358,7 @@ def crawl(
     on_add=None,
     on_done=None,
     on_retry=None,
+    cancel_event=None,
 ):
     file_pkl = file_pkl_crawl(outdir, slug)
     if os.path.exists(file_pkl):
@@ -395,7 +396,7 @@ def crawl(
             raise CookiesExpiredException()
         assert 'errorCode' not in d
 
-    with TaskScheduler() as ts, requests.Session() as sess:
+    with TaskScheduler(cancel_event=cancel_event) as ts, requests.Session() as sess:
         ts.start(
             n_worker=1,
             hook_add=on_add,
@@ -409,6 +410,8 @@ def crawl(
             include_quiz=include_quiz,
         )
         soc = crawler.crawl(slug=slug, is_spec=is_spec)
+        if cancel_event is not None and cancel_event.is_set():
+            raise JobCancelled()
 
     with open(file_pkl, 'wb') as ofs:
         pickle.dump(soc, ofs)
@@ -431,13 +434,16 @@ def download(
     *,
     on_done=None,
     on_retry=None,
+    cancel_event=None,
 ):
     if len(dl_tasks) == 0:
         return []
 
-    with TaskScheduler() as ts:
+    with TaskScheduler(cancel_event=cancel_event) as ts:
         ts.start(n_worker=1, hook_done=on_done, hook_retry=on_retry)
-        return DownloaderBuiltin(dl_tasks=dl_tasks, ts=ts).download()
+        return DownloaderBuiltin(
+            dl_tasks=dl_tasks, ts=ts, cancel_event=cancel_event
+        ).download()
 
 
 # ---------------------------------------------------------------------------
@@ -594,7 +600,6 @@ class JobController:
         self._emit(FinishedEvent(state=state, summary=summary, error=error))
 
     def _run(self, config: JobConfig):
-        started_phase = None
         try:
             os.makedirs(cache_dir(config.outdir, config.slug), exist_ok=True)
             configure_logger(
@@ -609,7 +614,6 @@ class JobController:
             if self._cancel_event.is_set():
                 raise JobCancelled()
 
-            started_phase = 'crawling'
             self._set_phase('crawling')
             soc = crawl(
                 config.cookies_file,
@@ -620,6 +624,7 @@ class JobController:
                 on_add=self._on_crawl_add,
                 on_done=self._on_crawl_done,
                 on_retry=self._on_retry,
+                cancel_event=self._cancel_event,
             )
 
             if self._cancel_event.is_set():
@@ -640,11 +645,11 @@ class JobController:
             if total > 0:
                 self._emit(DownloadProgressEvent(total=total, done=0))
 
-            started_phase = 'downloading'
             failures = download(
                 dl_tasks,
                 on_done=self._on_download_done,
                 on_retry=self._on_retry,
+                cancel_event=self._cancel_event,
             )
 
             elapsed = time.monotonic() - self._started_at
