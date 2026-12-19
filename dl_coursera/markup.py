@@ -1,3 +1,4 @@
+import functools
 import logging
 import copy
 import re
@@ -233,11 +234,12 @@ class CML:
         return self._html
 
 
-def render_supplement(*, content, resource_path, title='', __={}):
-    if __.get('template') is None:
-        __['template'] = jinja2.Template(
-            load_resource('template/supplement.html').decode('UTF-8')
-        )
-    return __['template'].render(
+@functools.lru_cache(maxsize=1)
+def _supplement_template():
+    return jinja2.Template(load_resource('template/supplement.html').decode('UTF-8'))
+
+
+def render_supplement(*, content, resource_path, title=''):
+    return _supplement_template().render(
         content=content, resource_path=resource_path, title=title
     )
