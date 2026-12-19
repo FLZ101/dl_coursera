@@ -1,6 +1,7 @@
 import math
 import queue
 import threading
+import time
 import traceback
 import logging
 import functools
@@ -26,12 +27,17 @@ class Task:
 
         self._priority = priority
         self._ttl = ttl
+        self._attempts = 0
 
         if not _is_special:
             assert Task._re_priority.match(self._priority) is not None
 
     def __lt__(self, other):
         return self._priority > other._priority
+
+    @property
+    def attempts(self):
+        return self._attempts
 
     def should_run(self):
         return self._ttl > 0
@@ -41,13 +47,11 @@ class Task:
             raise Task.ShouldNotRun(self)
         else:
             self._ttl -= 1
+            self._attempts += 1
             self.go()
 
     def go():
         pass
-
-
-_shutdown_task = Task(priority=Task.HIGHEST_PRIO, ttl=1, _is_special=True)
 
 
 class FuncTask(Task):
@@ -78,7 +82,8 @@ class FuncTask(Task):
 
 
 class TaskScheduler:
-    def __init__(self):
+    def __init__(self, *, retry_backoff=1.0):
+        self._retry_backoff = retry_backoff
         self._init()
 
     def _init(self):
@@ -89,6 +94,7 @@ class TaskScheduler:
         self._n_worker_lock = threading.Lock()
 
         self._shutdown_event = threading.Event()
+        self._shutdown_task = Task(priority=Task.HIGHEST_PRIO, ttl=1, _is_special=True)
 
         self._failures = []
         self._failures_lock = threading.Lock()
@@ -127,7 +133,7 @@ class TaskScheduler:
             return
 
         for _ in range(len(self._threads)):
-            self.add_task(_shutdown_task)
+            self.add_task(self._shutdown_task)
 
         self._shutdown_event.wait()
 
@@ -152,6 +158,8 @@ class TaskScheduler:
         hook_done=None,
         hook_retry=None,
     ):
+        assert n_worker > 0
+        self._n_worker = n_worker
         n = math.floor(math.log10(n_worker)) + 1
         for i in range(1, n_worker + 1):
             t = WorkerFactory(
@@ -160,7 +168,6 @@ class TaskScheduler:
             t.start()
             self._threads.append(t)
 
-        self._n_worker = n_worker
         self._hook_add = hook_add
         self._hook_done = hook_done
         self._hook_retry = hook_retry
@@ -188,7 +195,7 @@ class TaskScheduler:
             task = self._q.get()
             self._threading_local.task = task
 
-            if task is _shutdown_task:
+            if task is self._shutdown_task:
                 self._onshutdown()
                 logging.debug('shutdowned')
                 break
@@ -201,8 +208,14 @@ class TaskScheduler:
             except Exception:
                 tb_msg = traceback.format_exc()
                 if task.should_run():
+                    delay = self._retry_backoff * (2 ** (task.attempts - 1))
+                    if delay > 0:
+                        time.sleep(delay)
                     self.retry_task(task)
-                    logging.warning('[Retry later] %s\n%s' % (task, tb_msg))
+                    logging.warning(
+                        '[Retry later, attempt %d] %s\n%s'
+                        % (task.attempts + 1, task, tb_msg)
+                    )
                 else:
                     self._add_failure((task, tb_msg))
                     logging.error('[Failed] %s\n%s' % (task, tb_msg))
