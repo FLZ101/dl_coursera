@@ -13,7 +13,7 @@
     cookiesHelp: document.getElementById('cookies-help'),
     slug: document.getElementById('slug'),
     outdir: document.getElementById('outdir'),
-    subtitleChips: document.getElementById('subtitle-chips'),
+    subtitleList: document.getElementById('subtitle-list'),
     subtitleCustom: document.getElementById('subtitles-custom'),
     subtitlesHelp: document.getElementById('subtitles-help'),
     includeQuiz: document.getElementById('include-quiz'),
@@ -126,28 +126,28 @@
     return field;
   }
 
-  function renderLanguageChips(languages) {
+  function renderLanguageList(languages) {
     if (languagesRendered || !Array.isArray(languages)) {
       return;
     }
     languagesRendered = true;
     languages.forEach(function (lang) {
       var label = document.createElement('label');
-      label.className = 'chip';
+      label.className = 'lang-row';
       label.title = lang.name + ' (' + lang.code + ')';
       var input = document.createElement('input');
       input.type = 'checkbox';
       input.value = lang.code;
-      var span = document.createElement('span');
       var nameSpan = document.createElement('span');
+      nameSpan.className = 'lang-name';
       nameSpan.textContent = lang.name;
-      span.appendChild(nameSpan);
       var codeEl = document.createElement('small');
+      codeEl.className = 'lang-code';
       codeEl.textContent = lang.code;
-      span.appendChild(codeEl);
       label.appendChild(input);
-      label.appendChild(span);
-      els.subtitleChips.appendChild(label);
+      label.appendChild(nameSpan);
+      label.appendChild(codeEl);
+      els.subtitleList.appendChild(label);
     });
   }
 
@@ -156,7 +156,7 @@
       return;
     }
     var inputs = Array.from(
-      els.subtitleChips.querySelectorAll('input[type="checkbox"]')
+      els.subtitleList.querySelectorAll('input[type="checkbox"]')
     );
     var byLower = {};
     inputs.forEach(function (input) {
@@ -179,7 +179,7 @@
 
   function collectSubtitleText() {
     var selected = Array.from(
-      els.subtitleChips.querySelectorAll('input[type="checkbox"]:checked')
+      els.subtitleList.querySelectorAll('input[type="checkbox"]:checked')
     ).map(function (input) {
       return input.value;
     });
@@ -253,7 +253,7 @@
           return;
         }
         applyMessages(data.messages);
-        renderLanguageChips(data.languages || []);
+        renderLanguageList(data.languages || []);
         if (!prefsLoaded) {
           prefsLoaded = true;
           var prefs = data.prefs || {};
@@ -518,7 +518,7 @@
     updateCookiesStatus();
   });
 
-  els.subtitleChips.addEventListener('change', function () {
+  els.subtitleList.addEventListener('change', function () {
     var errorEl = document.getElementById('error-subtitle_langs');
     if (errorEl) {
       errorEl.textContent = '';
