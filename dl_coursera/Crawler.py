@@ -448,15 +448,17 @@ def login(sess, cookies_file=None):
 class Crawler:
     @staticmethod
     def _get(sess, url):
-        resp = sess.get(url)
+        resp = sess.get(url, timeout=REQUEST_TIMEOUT)
+        resp.raise_for_status()
         d = resp.json()
         if 'errorCode' in d:
             raise BadResponseException(d)
         return d
 
     @staticmethod
-    def _post(sess: requests.Session, url, json: dict = {}):
-        resp = sess.post(url, json=json)
+    def _post(sess: requests.Session, url, json=None):
+        resp = sess.post(url, json=json, timeout=REQUEST_TIMEOUT)
+        resp.raise_for_status()
         d = resp.json()
         if 'errorCode' in d:
             raise BadResponseException(d)
@@ -464,7 +466,11 @@ class Crawler:
 
     @staticmethod
     def _graphql(sess: requests.Session, operation, payload):
-        resp = sess.post(URL_GRAPHQL_GATEWAY + '?opname=' + operation, json=payload)
+        resp = sess.post(
+            URL_GRAPHQL_GATEWAY + '?opname=' + operation,
+            json=payload,
+            timeout=REQUEST_TIMEOUT,
+        )
         resp.raise_for_status()
         return resp.json()
 

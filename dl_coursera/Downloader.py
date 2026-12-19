@@ -9,6 +9,7 @@ import xmlrpc.client
 import requests
 import jinja2
 
+from .define import REQUEST_TIMEOUT
 from .resource import load_resource
 
 
@@ -70,7 +71,7 @@ class DownloaderBuiltin(DownloaderTS):
         tmp_filename = filename + '.part'
 
         try:
-            with requests.get(url, stream=True) as r:
+            with requests.get(url, stream=True, timeout=REQUEST_TIMEOUT) as r:
                 r.raise_for_status()
                 r.raw.decode_content = True
                 with open(tmp_filename, 'wb') as ofs:

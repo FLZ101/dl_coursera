@@ -100,19 +100,27 @@ def crawl(cookies_file, slug, outdir, is_spec, include_quiz=False):
         # Check whether the specialization/course exists
 
         if is_spec:
-            if 'elements' not in sess.get(URL_SPEC(slug)).json():
+            resp = sess.get(URL_SPEC(slug), timeout=REQUEST_TIMEOUT)
+            resp.raise_for_status()
+            if 'elements' not in resp.json():
                 raise SpecNotExistExcepton(slug)
         else:
-            if 'elements' not in sess.get(URL_COURSE_1(slug)).json():
+            resp = sess.get(URL_COURSE_1(slug), timeout=REQUEST_TIMEOUT)
+            resp.raise_for_status()
+            if 'elements' not in resp.json():
                 raise CourseNotExistExcepton(slug)
 
         # Check whether the cookies_file expires
 
         course = Course(slug=COURSE_0)
-        d = sess.get(URL_COURSE_1(course['slug'])).json()
+        resp = sess.get(URL_COURSE_1(course['slug']), timeout=REQUEST_TIMEOUT)
+        resp.raise_for_status()
+        d = resp.json()
         course['id'] = d['elements'][0]['id']
 
-        d = sess.get(URL_COURSE_REFERENCES(course['id'])).json()
+        resp = sess.get(URL_COURSE_REFERENCES(course['id']), timeout=REQUEST_TIMEOUT)
+        resp.raise_for_status()
+        d = resp.json()
         if d.get('errorCode') == 'Not Authorized':
             raise CookiesExpiredException()
         assert 'errorCode' not in d

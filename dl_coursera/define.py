@@ -4,6 +4,7 @@ from .lib.MyDict import MyDict
 
 URL_ROOT = 'https://www.coursera.org'
 COURSE_0 = 'learning-how-to-learn'
+REQUEST_TIMEOUT = 30
 
 
 def URL_SPEC(slug):
