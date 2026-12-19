@@ -11,9 +11,35 @@ from .markup import render_supplement
 from .resource import load_resource
 from .define import *
 
+_WINDOWS_RESERVED_NAMES = {
+    'CON',
+    'PRN',
+    'AUX',
+    'NUL',
+    *(f'COM{i}' for i in range(1, 10)),
+    *(f'LPT{i}' for i in range(1, 10)),
+}
 
-def _sanitize_filename(s):
-    return re.sub(r'[<>:"/\\|?*]', '_', s)
+
+def _sanitize_filename(s, *, max_length=200):
+    s = re.sub(r'[\x00-\x1f\x7f<>:"/\\|?*]', '_', s)
+    s = s.rstrip('. ')
+    if not s:
+        s = '_'
+
+    if len(s) > max_length:
+        root, dot, ext = s.rpartition('.')
+        if dot and root and 0 < len(ext) <= 16:
+            keep = max(1, max_length - len(ext) - 1)
+            s = root[:keep] + '.' + ext
+        else:
+            s = s[:max_length]
+        s = s.rstrip('. ') or '_'
+
+    if s.split('.', 1)[0].upper() in _WINDOWS_RESERVED_NAMES:
+        s = '_' + s
+
+    return s
 
 
 def _shorten_slug(x):
@@ -90,13 +116,12 @@ class DLTaskGatherer:
         self._file_tasks.append({'data': data, 'filename': self._path(s)})
 
     def _down(self, s, i=None):
-        if i is None:
-            self._et.down(s)
-        else:
-            self._et.down('%02d@%s' % (i + 1, s))
+        if i is not None:
+            s = '%02d@%s' % (i + 1, s)
+        self._et.down(_sanitize_filename(s))
 
     def _see(self, s):
-        return self._et.see(s).abspath()[1:]
+        return self._et.see(_sanitize_filename(s)).abspath()[1:]
 
     def _gather_spec(self, spec):
         with self._et:
