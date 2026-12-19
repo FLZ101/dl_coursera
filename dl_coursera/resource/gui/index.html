@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="api-token" content="__API_TOKEN__" />
+    <title>dl_coursera</title>
+    <link rel="stylesheet" href="/static/app.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2" />
+          <path d="M8 21h8M12 18v3M9 11l2 2 4-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span>dl_coursera</span>
+      </div>
+      <div class="header-actions">
+        <span id="status-pill" class="pill state-idle" role="status">Ready</span>
+        <button id="quit-btn" class="btn btn-ghost" type="button">Quit app</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel config-panel" aria-labelledby="config-title">
+        <h2 id="config-title" class="sr-only">Download configuration</h2>
+        <form id="job-form" novalidate>
+          <fieldset id="form-fields">
+            <legend>Access</legend>
+            <label for="cookies-file">Cookies file</label>
+            <div class="row">
+              <input
+                id="cookies-file"
+                name="cookies_file"
+                type="text"
+                placeholder="/path/to/cookies.txt"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <label class="btn btn-secondary file-label" for="cookies-upload">Upload</label>
+              <input id="cookies-upload" type="file" accept=".txt,text/plain" hidden />
+            </div>
+            <p id="cookies-status" class="hint">No cookies file selected</p>
+            <p id="cookies-help" class="hint"></p>
+            <p class="field-error" id="error-cookies_file"></p>
+
+            <legend>Course</legend>
+            <label for="slug">Slug</label>
+            <input
+              id="slug"
+              name="slug"
+              type="text"
+              placeholder="learning-how-to-learn"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <p class="field-error" id="error-slug"></p>
+            <fieldset class="segmented-fieldset">
+              <legend>Type</legend>
+              <div class="segmented" role="radiogroup" aria-label="Course type">
+                <label>
+                  <input type="radio" name="mode" value="course" checked />
+                  <span>Course</span>
+                </label>
+                <label>
+                  <input type="radio" name="mode" value="spec" />
+                  <span>Specialization</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <legend>Output &amp; options</legend>
+            <label for="outdir">Output directory</label>
+            <input id="outdir" name="outdir" type="text" autocomplete="off" spellcheck="false" />
+            <p class="field-error" id="error-outdir"></p>
+
+            <label for="subtitle-langs">Subtitles (optional)</label>
+            <input
+              id="subtitle-langs"
+              name="subtitle_langs_text"
+              type="text"
+              placeholder="en, zh-CN"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <p id="subtitles-help" class="hint"></p>
+            <p class="field-error" id="error-subtitle_langs"></p>
+
+            <label class="check">
+              <input id="include-quiz" type="checkbox" />
+              <span>Include quizzes</span>
+            </label>
+            <p id="quiz-warning" class="warning" hidden></p>
+
+            <label class="check">
+              <input id="force-download" type="checkbox" />
+              <span>Force re-download</span>
+            </label>
+            <p class="hint">Ignore existing files and download everything again.</p>
+          </fieldset>
+
+          <div class="actions">
+            <button id="start-btn" class="btn btn-primary" type="submit">Start download</button>
+            <button id="cancel-btn" class="btn btn-danger" type="button" disabled>Cancel</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel progress-panel" aria-labelledby="progress-title">
+        <div class="progress-head">
+          <h2 id="progress-title">Progress</h2>
+          <span id="elapsed" class="muted">00:00</span>
+        </div>
+
+        <p id="status-text" class="status-text" aria-live="polite">Ready when you are</p>
+
+        <div id="connection-banner" class="banner-error" role="alert" hidden>
+          Connection to the local app was lost. Is the executable still running?
+        </div>
+
+        <div id="idle-card" class="empty-state">
+          <p>Fill in the form and click <strong>Start download</strong>.</p>
+        </div>
+
+        <div id="active-view" hidden>
+          <div class="progress-row">
+            <span class="progress-label">Crawl</span>
+            <progress id="crawl-progress" max="100" value="0"></progress>
+            <span id="crawl-text" class="progress-value">0 / 0</span>
+          </div>
+          <div class="progress-row">
+            <span class="progress-label">Download</span>
+            <progress id="download-progress" max="100" value="0"></progress>
+            <span id="download-text" class="progress-value">0 / 0</span>
+          </div>
+          <p class="activity">
+            <span class="muted">Current:</span>
+            <span id="current-activity">—</span>
+          </p>
+        </div>
+
+        <div id="result-card" class="result-card" hidden aria-live="polite">
+          <h3 id="result-title"></h3>
+          <p id="result-detail"></p>
+          <p id="result-hint" class="hint"></p>
+          <div id="result-summary" hidden>
+            <p id="summary-counts"></p>
+            <div class="path-row">
+              <code id="output-path"></code>
+              <button id="copy-path-btn" class="btn btn-secondary btn-small" type="button">Copy path</button>
+              <button id="open-folder-btn" class="btn btn-secondary btn-small" type="button">Open folder</button>
+            </div>
+          </div>
+          <ul id="failed-list" class="failed-list"></ul>
+          <p>
+            <a id="troubleshooting-link" href="#" target="_blank" rel="noopener noreferrer">Troubleshooting guide</a>
+          </p>
+        </div>
+
+        <div class="log-head">
+          <h3>Activity log</h3>
+          <label class="check check-small">
+            <input id="auto-scroll" type="checkbox" checked />
+            <span>Auto-scroll</span>
+          </label>
+        </div>
+        <pre id="log-pane" class="log-pane" aria-live="off" tabindex="0"></pre>
+      </section>
+    </main>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>
