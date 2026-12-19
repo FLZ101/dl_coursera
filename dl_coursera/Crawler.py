@@ -963,5 +963,7 @@ class Crawler:
             res = Course(slug=slug)
             self.crawl_course(course=res)
 
-        self._ts.wait()
+        failures = self._ts.wait()
+        if failures:
+            raise CrawlFailedException(len(failures))
         return res

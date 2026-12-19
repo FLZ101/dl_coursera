@@ -137,6 +137,12 @@ class UserIDNotFoundException(DlCourseraException):
         super().__init__('The user ID is not found')
 
 
+class CrawlFailedException(DlCourseraException):
+    def __init__(self, count):
+        super().__init__('Crawling failed: %d task(s) failed' % count)
+        self.count = count
+
+
 class Spec(MyDict):
     def __init__(self, *, id_=None, name=None, slug=None):
         super().__init__()
