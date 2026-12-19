@@ -40,8 +40,15 @@ def _file_json_options(outdir, slug):
     return os.path.join(_dir_cache(outdir, slug), 'options.json')
 
 
+_CACHE_SCHEMA_VERSION = 1
+
+
 def _options_for_cache(args):
-    return {'quiz': args['quiz']}
+    return {
+        'cache_version': _CACHE_SCHEMA_VERSION,
+        'quiz': args['quiz'],
+        'spec': args['spec'],
+    }
 
 
 def _parse_subtitles(value):
@@ -74,9 +81,6 @@ def _refresh_cache(outdir, slug, args):
 
     file_pkl = _file_pkl_crawl(outdir, slug)
     cache_files = {file_pkl, change_ext(file_pkl, 'json')}
-
-    if old_options is not None and old_options.get('quiz') == options.get('quiz'):
-        cache_files = set()
 
     for filename in cache_files:
         try:
