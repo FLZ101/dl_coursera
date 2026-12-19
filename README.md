@@ -6,7 +6,7 @@
 - Reading materials
 - Quizzes
 - Subtitle language selection
-- Course playlists (`playlist.m3u`) for VLC, mpv, or mplayer
+- Course playlists (`playlist.m3u`) for VLC, mpv, or other video players
 - Local web GUI, terminal UI, and CLI
 - Standalone executables for Linux, macOS, and Windows
 
@@ -84,7 +84,7 @@ Options:
 
 ## Output notes
 
-* Each course gets a `playlist.m3u` for VLC, mpv, or mplayer.
+* Each course gets a `playlist.m3u` for VLC, mpv, or other video players.
 * **Broken images or math in downloaded HTML**: downloaded pages load assets from
   the `resource/` folder at the root of the course/specialization output directory.
   Flatpak browsers may be unable to read that folder. Open the HTML files with a
