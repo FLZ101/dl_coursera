@@ -56,11 +56,17 @@ class DLTaskGatherer:
         for _ in self._file_tasks:
             data = _['data']
             filename = _['filename']
-            if not os.path.exists(filename):
-                os.makedirs(os.path.dirname(filename), exist_ok=True)
-                with open(filename, 'wb') as ofs:
-                    ofs.write(data)
-                logging.info('new file: %s' % filename)
+            exists = os.path.exists(filename)
+            if exists:
+                with open(filename, 'rb') as ifs:
+                    if ifs.read() == data:
+                        continue
+            os.makedirs(os.path.dirname(filename), exist_ok=True)
+            with open(filename, 'wb') as ofs:
+                ofs.write(data)
+            logging.info(
+                '%s: %s' % ('updated file' if exists else 'new file', filename)
+            )
 
         return self._dl_tasks
 
