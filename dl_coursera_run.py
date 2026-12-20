@@ -86,29 +86,43 @@ class _CliProgress:
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
+        prog='dl_coursera',
+        usage='%(prog)s [options] [slug]',
         allow_abbrev=False,
         add_help=True,
-        description='A simple, fast, and reliable Coursera crawling & downloading tool',
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        description=(
+            'A simple, fast, and reliable Coursera downloader with CLI, TUI, '
+            'and web GUI.'
+        ),
         epilog=textwrap.dedent("""
-            If the command succeeds, you shall see `Done :-)`.
-            If errors occur, visit `https://github.com/FLZ101/dl_coursera`
-            for the troubleshooting guide.
+            Examples:
+              dl_coursera --cookies cookies.txt --outdir out learning-how-to-learn
+              dl_coursera --cookies cookies.txt --outdir out --spec machine-learning
+              dl_coursera --gui
+              dl_coursera --tui
+
+            Run without arguments in an interactive terminal to open the TUI.
+            On success you will see `Done :-)`.
+
+            Troubleshooting:
+              https://github.com/FLZ101/dl_coursera#troubleshooting
             """),
     )
     parser.add_argument(
         '--gui',
         action='store_true',
-        help='launch the local web GUI and open it in the browser',
+        help='launch the local web GUI (alias: dl_coursera_gui)',
     )
     parser.add_argument(
         '--tui',
         action='store_true',
-        help='launch the terminal UI (requires an interactive terminal)',
+        help='launch the terminal UI (interactive terminal required)',
     )
     parser.add_argument(
         '--no-browser',
         action='store_true',
-        help='with --gui, do not open the default browser',
+        help='with --gui, do not open the browser',
     )
     parser.add_argument(
         '--host',
@@ -120,19 +134,21 @@ def main(argv=None):
         '--port',
         type=int,
         default=0,
-        help='with --gui, port to bind; 0 picks a free port (default: 0)',
+        help='with --gui, port to bind; 0 selects a free port (default: 0)',
     )
     parser.add_argument(
         '--cookies',
         required=False,
         metavar='COOKIES_FILE',
-        help='path of the cookies file',
+        help='path to the exported cookies file (required for CLI)',
     )
     parser.add_argument(
-        '--outdir', default='.', help="the output directory. Default: `.'"
+        '--outdir', default='.', help="output directory (default: current directory)"
     )
     parser.add_argument(
-        '--spec', action='store_true', help='indicate that @slug is of a specialization'
+        '--spec',
+        action='store_true',
+        help='treat SLUG as a specialization instead of a course',
     )
     parser.add_argument(
         '--quiz',
@@ -150,16 +166,15 @@ def main(argv=None):
         default=None,
         type=_parse_subtitles,
         help=(
-            'comma-separated subtitle language names or codes, e.g. `en, zh-CN\' '
-            'or `English, Chinese (Simplified)\'. '
-            'Leave empty (or use `auto\') for the default: download the only '
-            'available language; otherwise English if available.'
+            'comma-separated subtitle language names or codes, e.g. '
+            '`en, zh-CN\' or `English, Chinese (Simplified)\'. '
+            'Default: the only available language, or English if available.'
         ),
     )
     parser.add_argument(
         '--version', action='version', version='%%(prog)s %s' % dl_coursera.app_version
     )
-    parser.add_argument('slug', nargs='?', help='slug of the specialization/course')
+    parser.add_argument('slug', nargs='?', help='course or specialization slug')
 
     args = vars(parser.parse_args(argv))
 
