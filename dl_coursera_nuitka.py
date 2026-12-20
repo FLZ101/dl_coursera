@@ -167,11 +167,21 @@ def _smoke_gui(exe_path):
             if resp.status != 200 or b'api-token' not in body:
                 raise RuntimeError('GUI server did not serve the UI')
     finally:
-        proc.terminate()
+        if platform.system() == 'Windows':
+            subprocess.run(
+                ['taskkill', '/F', '/T', '/PID', str(proc.pid)],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        else:
+            proc.terminate()
         try:
             proc.wait(timeout=5)
         except subprocess.TimeoutExpired:
             proc.kill()
+            proc.wait()
+        if proc.stdout is not None:
+            proc.stdout.close()
 
 
 def main():
