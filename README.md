@@ -47,7 +47,7 @@ Or download a standalone executable from [releases](https://github.com/FLZ101/dl
 $ dl_coursera_gui
 ```
 
-![](doc/gui.png)
+![](doc/gui-light-en.png)
 
 1. Select the **cookies file** (path or **Upload**; uploads are deleted after the run).
 2. Enter the **slug** and choose **Course** or **Specialization**.
