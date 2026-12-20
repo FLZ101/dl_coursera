@@ -22,6 +22,7 @@
     startBtn: document.getElementById('start-btn'),
     cancelBtn: document.getElementById('cancel-btn'),
     quitBtn: document.getElementById('quit-btn'),
+    themeToggle: document.getElementById('theme-toggle'),
     statusPill: document.getElementById('status-pill'),
     statusText: document.getElementById('status-text'),
     elapsed: document.getElementById('elapsed'),
@@ -48,6 +49,7 @@
     connectionBanner: document.getElementById('connection-banner'),
   };
 
+  var THEME_STORAGE_KEY = 'dl_coursera_theme';
   var uploadFile = null;
   var sharedMessages = {};
   var languagesRendered = false;
@@ -55,6 +57,63 @@
   var missingPollCount = 0;
   var lastState = 'idle';
   var prefsLoaded = false;
+
+  function getSavedTheme() {
+    try {
+      var value = window.localStorage.getItem(THEME_STORAGE_KEY);
+      if (value === 'light' || value === 'dark') {
+        return value;
+      }
+    } catch (err) {
+      return null;
+    }
+    return null;
+  }
+
+  function systemTheme() {
+    if (
+      window.matchMedia &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches
+    ) {
+      return 'dark';
+    }
+    return 'light';
+  }
+
+  function applyTheme(theme, persist) {
+    document.documentElement.setAttribute('data-theme', theme);
+    if (persist) {
+      try {
+        window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+      } catch (err) {
+        // Ignore storage failures (private browsing, etc.).
+      }
+    }
+    if (els.themeToggle) {
+      var next = theme === 'dark' ? 'light' : 'dark';
+      els.themeToggle.textContent = next === 'dark' ? 'Dark mode' : 'Light mode';
+      els.themeToggle.setAttribute('aria-label', 'Switch to ' + next + ' theme');
+    }
+  }
+
+  function initTheme() {
+    applyTheme(getSavedTheme() || systemTheme(), false);
+    if (window.matchMedia) {
+      var media = window.matchMedia('(prefers-color-scheme: dark)');
+      if (media.addEventListener) {
+        media.addEventListener('change', function (event) {
+          if (!getSavedTheme()) {
+            applyTheme(event.matches ? 'dark' : 'light', false);
+          }
+        });
+      }
+    }
+  }
+
+  function handleThemeToggle() {
+    var current = document.documentElement.getAttribute('data-theme');
+    applyTheme(current === 'dark' ? 'light' : 'dark', true);
+  }
 
   function api(path, options) {
     options = options || {};
@@ -532,6 +591,7 @@
     }
     els.subtitleCustom.classList.remove('invalid');
   });
+  els.themeToggle.addEventListener('click', handleThemeToggle);
   els.includeQuiz.addEventListener('change', updateQuizWarning);
   els.form.addEventListener('submit', handleSubmit);
   els.cancelBtn.addEventListener('click', handleCancel);
@@ -539,6 +599,7 @@
   els.copyPathBtn.addEventListener('click', handleCopyPath);
   els.openFolderBtn.addEventListener('click', handleOpenFolder);
 
+  initTheme();
   updateCookiesStatus();
   loadPrefs();
   poll();
