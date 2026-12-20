@@ -27,7 +27,7 @@ _urls = [
     'https://www.jpl.nasa.gov/spaceimages/images/largesize/PIA21423_hires.jpg',
 ]
 
-_outdir = '__data/example/downloader'
+_outdir = 'tmp/example/downloader'
 os.makedirs(_outdir, exist_ok=True)
 
 

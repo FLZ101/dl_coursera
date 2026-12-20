@@ -118,7 +118,7 @@ def _build_nuitka(script, exe, outdir, extra_args=()):
         '--include-module=lxml.etree',
         '--include-package-data=dl_coursera.resource',
         '--include-package-data=textual',
-        '--output-dir=__data/' + outdir,
+        '--output-dir=tmp/nuitka/' + outdir,
         '--output-filename=' + exe,
         *extra_args,
         script,
@@ -190,13 +190,14 @@ def main():
     cli_exe = app_name + ext
     gui_exe = 'dl_coursera_gui' + ext
 
+    os.makedirs(os.path.join('tmp', 'nuitka'), exist_ok=True)
     _build_nuitka('dl_coursera_run.py', cli_exe, outdir)
     gui_extra = (
         ['--windows-console-mode=disable'] if platform.system() == 'Windows' else []
     )
     _build_nuitka('dl_coursera_gui.py', gui_exe, outdir, gui_extra)
 
-    os.chdir('__data')
+    os.chdir(os.path.join('tmp', 'nuitka'))
 
     subprocess.run([os.path.join(outdir, cli_exe), '--version'], check=True)
     subprocess.run([os.path.join(outdir, cli_exe), '--help'], check=True)

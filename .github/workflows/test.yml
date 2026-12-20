@@ -17,10 +17,6 @@ jobs:
     # https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/deploy-to-environment
     environment: Test
 
-    defaults:
-      run:
-        shell: ${{ startsWith(inputs.os, 'windows') && 'cmd' || 'bash' }}
-
     steps:
       # https://github.com/actions/checkout
       - uses: actions/checkout@v4
@@ -30,25 +26,15 @@ jobs:
         with:
           python-version: ${{ inputs.python-version }}
 
+      - name: Install make (Windows)
+        if: runner.os == 'Windows'
+        run: choco install make -y --no-progress
+
       - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e ".[dev]"
+        run: make install
 
       - name: Run git hooks
-        run: pre-commit run --all-files
-
-      # https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-variables#detecting-the-operating-system
-
-      - run: |
-          echo "PYTHONPATH=$(pwd):$PYTHONPATH" >> $GITHUB_ENV
-        if: runner.os != 'Windows'
-
-      # PYTHONPATH ending with ; might cause errors
-      - run: |
-          echo PYTHONPATH=%cd% >> %GITHUB_ENV%
-        if: runner.os == 'Windows'
+        run: make pre-commit-all
 
       - name: Run tests
-        run: |
-          python -m unittest -v
+        run: make test-ci

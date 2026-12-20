@@ -1,10 +1,9 @@
 __pycache__/
 
-/__data/
+/tmp/
 /build/
 /dist/
 /*.egg-info/
 /.vscode/
-/venv/
 cookies*.txt*
 *.log
