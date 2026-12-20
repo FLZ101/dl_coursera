@@ -135,6 +135,15 @@ def _split_values(value):
     return [token.strip() for token in tokens if token.strip()]
 
 
+class SubtitleLanguageError(ValueError):
+    def __init__(self, token):
+        self.token = token
+        super().__init__(
+            "Unknown subtitle language '%s'. "
+            'Use a language name like English or a code like en.' % token
+        )
+
+
 def parse_subtitle_languages(value):
     """Parse comma/semicolon-separated names or codes into canonical codes."""
 
@@ -156,10 +165,7 @@ def parse_subtitle_languages(value):
         elif _looks_like_code(token):
             code = _canonical_code(token)
         else:
-            raise ValueError(
-                "Unknown subtitle language '%s'. "
-                "Use a language name like English or a code like en." % token
-            )
+            raise SubtitleLanguageError(token)
         key = normalize_subtitle_key(code)
         if key not in seen:
             seen.add(key)

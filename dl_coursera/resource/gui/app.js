@@ -23,6 +23,7 @@
     cancelBtn: document.getElementById('cancel-btn'),
     quitBtn: document.getElementById('quit-btn'),
     themeToggle: document.getElementById('theme-toggle'),
+    languageSelect: document.getElementById('language-select'),
     statusPill: document.getElementById('status-pill'),
     statusText: document.getElementById('status-text'),
     elapsed: document.getElementById('elapsed'),
@@ -50,13 +51,93 @@
   };
 
   var THEME_STORAGE_KEY = 'dl_coursera_theme';
+  var LANGUAGE_STORAGE_KEY = 'dl_coursera_language';
   var uploadFile = null;
   var sharedMessages = {};
+  var i18nStrings = {};
+  var currentLanguage = 'en';
   var languagesRendered = false;
+  var lastView = null;
   var pollTimer = null;
   var missingPollCount = 0;
   var lastState = 'idle';
   var prefsLoaded = false;
+
+  function normalizeLanguage(value) {
+    if (!value) {
+      return null;
+    }
+    var text = String(value).toLowerCase().replace('_', '-');
+    if (text.indexOf('zh') === 0) {
+      return 'zh-CN';
+    }
+    if (text.indexOf('en') === 0) {
+      return 'en';
+    }
+    return null;
+  }
+
+  function getSavedLanguage() {
+    try {
+      var value = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
+      if (value) {
+        return normalizeLanguage(value) || value;
+      }
+    } catch (err) {
+      return null;
+    }
+    return null;
+  }
+
+  function detectLanguage() {
+    var saved = getSavedLanguage();
+    if (saved) {
+      return saved;
+    }
+    var candidates = [];
+    if (navigator.languages && navigator.languages.length) {
+      candidates = Array.from(navigator.languages);
+    } else if (navigator.language) {
+      candidates = [navigator.language];
+    }
+    for (var i = 0; i < candidates.length; i += 1) {
+      var normalized = normalizeLanguage(candidates[i]);
+      if (normalized) {
+        return normalized;
+      }
+    }
+    return 'en';
+  }
+
+  function t(key, vars) {
+    var template = Object.prototype.hasOwnProperty.call(i18nStrings, key)
+      ? i18nStrings[key]
+      : key;
+    if (!vars) {
+      return template;
+    }
+    return template.replace(/\{(\w+)\}/g, function (match, name) {
+      if (Object.prototype.hasOwnProperty.call(vars, name)) {
+        return String(vars[name]);
+      }
+      return match;
+    });
+  }
+
+  function applyStaticTranslations() {
+    document.querySelectorAll('[data-i18n]').forEach(function (el) {
+      var key = el.getAttribute('data-i18n');
+      if (Object.prototype.hasOwnProperty.call(i18nStrings, key)) {
+        el.textContent = t(key);
+      }
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(function (el) {
+      var key = el.getAttribute('data-i18n-placeholder');
+      if (Object.prototype.hasOwnProperty.call(i18nStrings, key)) {
+        el.setAttribute('placeholder', t(key));
+      }
+    });
+  }
 
   function getSavedTheme() {
     try {
@@ -80,6 +161,15 @@
     return 'light';
   }
 
+  function themeToggleLabel(nextTheme) {
+    var key = nextTheme === 'dark' ? 'theme.to_dark' : 'theme.to_light';
+    var label = t(key);
+    if (label === key) {
+      return nextTheme === 'dark' ? 'Dark mode' : 'Light mode';
+    }
+    return label;
+  }
+
   function applyTheme(theme, persist) {
     document.documentElement.setAttribute('data-theme', theme);
     if (persist) {
@@ -91,8 +181,9 @@
     }
     if (els.themeToggle) {
       var next = theme === 'dark' ? 'light' : 'dark';
-      els.themeToggle.textContent = next === 'dark' ? 'Dark mode' : 'Light mode';
-      els.themeToggle.setAttribute('aria-label', 'Switch to ' + next + ' theme');
+      var label = themeToggleLabel(next);
+      els.themeToggle.textContent = label;
+      els.themeToggle.setAttribute('aria-label', label);
     }
   }
 
@@ -113,6 +204,61 @@
   function handleThemeToggle() {
     var current = document.documentElement.getAttribute('data-theme');
     applyTheme(current === 'dark' ? 'light' : 'dark', true);
+  }
+
+  function applyI18nData(data) {
+    if (!data || !data.i18n) {
+      return;
+    }
+    var i18n = data.i18n;
+    currentLanguage = i18n.language || currentLanguage;
+    i18nStrings = i18n.strings || {};
+    document.documentElement.lang = currentLanguage;
+
+    if (els.languageSelect) {
+      var options =
+        Array.isArray(i18n.languages) && i18n.languages.length
+          ? i18n.languages
+          : [
+              { code: 'en', label: 'English' },
+              { code: 'zh-CN', label: '简体中文' },
+            ];
+      els.languageSelect.innerHTML = '';
+      options.forEach(function (item) {
+        var option = document.createElement('option');
+        option.value = item.code;
+        option.textContent = item.label;
+        els.languageSelect.appendChild(option);
+      });
+      els.languageSelect.value = currentLanguage;
+      if (!els.languageSelect.value && options.length) {
+        els.languageSelect.value = options[0].code;
+      }
+      els.languageSelect.setAttribute('aria-label', t('language_label'));
+    }
+
+    sharedMessages = {
+      quiz_warning: t('quiz_warning'),
+      quiz_confirm: t('quiz_confirm'),
+      subtitles_help: t('subtitles_help'),
+      cookies_help: t('cookies_help'),
+      troubleshooting_url: t('troubleshooting_url'),
+    };
+
+    applyStaticTranslations();
+    applyTheme(
+      document.documentElement.getAttribute('data-theme') || systemTheme(),
+      false
+    );
+    updateLanguageLabels();
+    updateQuizWarning();
+    updateCookiesStatus();
+    if (sharedMessages.troubleshooting_url) {
+      els.troubleshootingLink.href = sharedMessages.troubleshooting_url;
+    }
+    if (lastView) {
+      renderView(lastView);
+    }
   }
 
   function api(path, options) {
@@ -185,6 +331,12 @@
     return field;
   }
 
+  function languageName(code, fallback) {
+    var key = 'language.' + code;
+    var value = t(key);
+    return value === key ? fallback || code : value;
+  }
+
   function renderLanguageList(languages) {
     if (languagesRendered || !Array.isArray(languages)) {
       return;
@@ -193,13 +345,15 @@
     languages.forEach(function (lang) {
       var label = document.createElement('label');
       label.className = 'lang-row';
-      label.title = lang.name + ' (' + lang.code + ')';
+      label.dataset.fallbackName = lang.name || lang.code;
+      var displayName = languageName(lang.code, lang.name);
+      label.title = displayName + ' (' + lang.code + ')';
       var input = document.createElement('input');
       input.type = 'checkbox';
       input.value = lang.code;
       var nameSpan = document.createElement('span');
       nameSpan.className = 'lang-name';
-      nameSpan.textContent = lang.name;
+      nameSpan.textContent = displayName;
       var codeEl = document.createElement('small');
       codeEl.className = 'lang-code';
       codeEl.textContent = lang.code;
@@ -208,6 +362,25 @@
       label.appendChild(codeEl);
       els.subtitleList.appendChild(label);
     });
+  }
+
+  function updateLanguageLabels() {
+    els.subtitleList
+      .querySelectorAll('.lang-row')
+      .forEach(function (row) {
+        var input = row.querySelector('input[type="checkbox"]');
+        if (!input) {
+          return;
+        }
+        var code = input.value;
+        var fallback = row.dataset.fallbackName || code;
+        var displayName = languageName(code, fallback);
+        var nameEl = row.querySelector('.lang-name');
+        if (nameEl) {
+          nameEl.textContent = displayName;
+        }
+        row.title = displayName + ' (' + code + ')';
+      });
   }
 
   function setSubtitleSelection(codes) {
@@ -266,28 +439,27 @@
     var show = els.includeQuiz.checked;
     els.quizWarning.hidden = !show;
     if (show) {
-      setText(els.quizWarning, sharedMessages.quiz_warning || '');
+      setText(
+        els.quizWarning,
+        sharedMessages.quiz_warning || t('quiz_warning')
+      );
     }
   }
 
   function updateCookiesStatus() {
     if (uploadFile) {
-      setText(els.cookiesStatus, 'Selected for upload: ' + uploadFile.name);
+      setText(
+        els.cookiesStatus,
+        t('cookies_status_upload', { name: uploadFile.name })
+      );
     } else if (els.cookiesFile.value.trim()) {
-      setText(els.cookiesStatus, 'Using path: ' + els.cookiesFile.value.trim());
+      setText(
+        els.cookiesStatus,
+        t('cookies_status_path', { path: els.cookiesFile.value.trim() })
+      );
     } else {
-      setText(els.cookiesStatus, 'No cookies file selected');
+      setText(els.cookiesStatus, t('cookies_status_none'));
     }
-  }
-
-  function applyMessages(messages) {
-    sharedMessages = messages || {};
-    setText(els.cookiesHelp, sharedMessages.cookies_help || '');
-    setText(els.subtitlesHelp, sharedMessages.subtitles_help || '');
-    if (sharedMessages.troubleshooting_url) {
-      els.troubleshootingLink.href = sharedMessages.troubleshooting_url;
-    }
-    updateQuizWarning();
   }
 
   function readFileBase64(file) {
@@ -305,19 +477,21 @@
     });
   }
 
-  function loadPrefs() {
-    return api('/api/prefs')
+  function loadPrefs(language) {
+    var query = '?lang=' + encodeURIComponent(language || currentLanguage);
+    return api('/api/prefs' + query)
       .then(function (data) {
         if (!data.ok) {
           return;
         }
-        applyMessages(data.messages);
+        applyI18nData(data);
         renderLanguageList(data.languages || []);
         if (!prefsLoaded) {
           prefsLoaded = true;
           var prefs = data.prefs || {};
           if (!els.outdir.value) {
-            els.outdir.value = prefs.outdir || (data.defaults && data.defaults.outdir) || '';
+            els.outdir.value =
+              prefs.outdir || (data.defaults && data.defaults.outdir) || '';
           }
           if (!els.slug.value && prefs.slug) {
             els.slug.value = prefs.slug;
@@ -331,6 +505,18 @@
         }
       })
       .catch(function () {});
+  }
+
+  function handleLanguageChange() {
+    var lang = els.languageSelect.value;
+    currentLanguage = lang;
+    try {
+      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
+    } catch (err) {
+      // Ignore storage failures.
+    }
+    clearFieldErrors();
+    loadPrefs(lang);
   }
 
   function setFormDisabled(disabled) {
@@ -350,19 +536,18 @@
     els.resultSummary.hidden = false;
     setText(
       els.summaryCounts,
-      'Completed ' +
-        summary.completed_downloads +
-        ' of ' +
-        summary.total_downloads +
-        ' download(s) in ' +
-        summary.elapsed_text +
-        '.'
+      t('summary.completed', {
+        completed: summary.completed_downloads,
+        total: summary.total_downloads,
+        elapsed: summary.elapsed_text,
+      })
     );
     setText(els.outputPath, summary.output_dir || '');
     els.failedList.innerHTML = '';
     (summary.failed_downloads || []).forEach(function (failure) {
       var li = document.createElement('li');
-      li.textContent = failure.filename || failure.url || 'Unknown failure';
+      li.textContent =
+        failure.filename || failure.url || t('failure.unknown');
       if (failure.url && failure.filename) {
         li.title = failure.url;
       }
@@ -371,26 +556,40 @@
   }
 
   function renderView(view) {
+    lastView = view;
     var state = view.state || 'idle';
     var running = state === 'running';
 
-    setText(els.statusPill, view.status_label || '');
+    var pillKey =
+      'status.pill.' +
+      (running
+        ? view.phase === 'downloading'
+          ? 'downloading'
+          : 'crawling'
+        : state);
+    var pillText = t(pillKey);
+    if (pillText === pillKey) {
+      pillText = view.status_label || '';
+    }
+    setText(els.statusPill, pillText);
     els.statusPill.className = 'pill state-' + state;
     setText(els.elapsed, view.elapsed_text || '00:00');
 
     if (running) {
       setText(
         els.statusText,
-        view.phase === 'downloading' ? 'Downloading course materials...' : 'Crawling course structure...'
+        view.phase === 'downloading'
+          ? t('status.downloading')
+          : t('status.crawling')
       );
     } else if (state === 'done') {
-      setText(els.statusText, 'Download complete.');
+      setText(els.statusText, t('status.done'));
     } else if (state === 'failed') {
-      setText(els.statusText, 'Download failed.');
+      setText(els.statusText, t('status.failed'));
     } else if (state === 'cancelled') {
-      setText(els.statusText, 'Download cancelled.');
+      setText(els.statusText, t('status.cancelled'));
     } else {
-      setText(els.statusText, 'Ready when you are.');
+      setText(els.statusText, t('status.ready'));
     }
 
     els.idleCard.hidden = state !== 'idle';
@@ -411,15 +610,17 @@
       els.resultCard.hidden = false;
       els.resultCard.className = 'result-card result-' + state;
       if (state === 'done') {
-        setText(els.resultTitle, 'Download complete');
-        setText(els.resultDetail, 'All requested files are up to date.');
+        setText(els.resultTitle, t('result.done_title'));
+        setText(els.resultDetail, t('result.done_detail'));
         setText(els.resultHint, '');
         els.troubleshootingLink.parentElement.hidden = true;
       } else {
         var error = view.error || {};
         setText(
           els.resultTitle,
-          state === 'cancelled' ? 'Download cancelled' : error.title || 'Download failed'
+          state === 'cancelled'
+            ? t('result.cancelled_title')
+            : error.title || t('result.failed_title')
         );
         setText(els.resultDetail, error.detail || '');
         setText(els.resultHint, error.hint || '');
@@ -474,7 +675,7 @@
     clearFieldErrors();
 
     if (els.includeQuiz.checked) {
-      var message = sharedMessages.quiz_confirm || 'Include quizzes?';
+      var message = sharedMessages.quiz_confirm || t('quiz_confirm');
       if (!window.confirm(message)) {
         return;
       }
@@ -488,6 +689,7 @@
       include_quiz: els.includeQuiz.checked,
       subtitle_langs_text: collectSubtitleText(),
       force: els.forceDownload.checked,
+      lang: currentLanguage,
     };
 
     var uploadPromise = uploadFile
@@ -509,9 +711,12 @@
         if (!data.ok) {
           if (data.errors) {
             showFieldErrors(data.errors);
-            setText(els.statusText, 'Please fix the highlighted fields.');
+            setText(els.statusText, t('status.fix_fields'));
           } else {
-            setText(els.statusText, data.error || 'Could not start the download.');
+            setText(
+              els.statusText,
+              data.error || t('status.could_not_start')
+            );
           }
           els.startBtn.disabled = false;
           return;
@@ -519,14 +724,14 @@
         poll();
       })
       .catch(function () {
-        setText(els.statusText, 'Could not reach the local server.');
+        setText(els.statusText, t('status.local_server_unreachable'));
         els.startBtn.disabled = false;
       });
   }
 
   function handleCancel() {
     els.cancelBtn.disabled = true;
-    setText(els.statusText, 'Canceling...');
+    setText(els.statusText, t('status.canceling'));
     api('/api/cancel', { method: 'POST', body: '{}' }).catch(function () {});
   }
 
@@ -535,7 +740,7 @@
       .catch(function () {})
       .then(function () {
         els.connectionBanner.hidden = false;
-        els.connectionBanner.textContent = 'Server stopped. You can close this tab.';
+        els.connectionBanner.textContent = t('server_stopped');
         window.close();
       });
   }
@@ -554,11 +759,14 @@
     api('/api/open-folder', { method: 'POST', body: '{}' })
       .then(function (data) {
         if (!data.ok) {
-          setText(els.resultHint, data.error || 'Could not open folder');
+          setText(
+            els.resultHint,
+            data.error || t('could_not_open_folder')
+          );
         }
       })
       .catch(function () {
-        setText(els.resultHint, 'Could not open folder');
+        setText(els.resultHint, t('could_not_open_folder'));
       });
   }
 
@@ -592,6 +800,9 @@
     els.subtitleCustom.classList.remove('invalid');
   });
   els.themeToggle.addEventListener('click', handleThemeToggle);
+  if (els.languageSelect) {
+    els.languageSelect.addEventListener('change', handleLanguageChange);
+  }
   els.includeQuiz.addEventListener('change', updateQuizWarning);
   els.form.addEventListener('submit', handleSubmit);
   els.cancelBtn.addEventListener('click', handleCancel);
@@ -600,7 +811,12 @@
   els.openFolderBtn.addEventListener('click', handleOpenFolder);
 
   initTheme();
+  currentLanguage = detectLanguage();
+  if (els.languageSelect) {
+    els.languageSelect.value = currentLanguage;
+  }
   updateCookiesStatus();
-  loadPrefs();
-  poll();
+  loadPrefs(currentLanguage).then(function () {
+    poll();
+  });
 })();

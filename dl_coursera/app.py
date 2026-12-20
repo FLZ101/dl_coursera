@@ -18,6 +18,7 @@ from .define import *
 from .languages import parse_subtitle_languages
 from .lib.misc import change_ext
 from .lib.TaskScheduler import TaskScheduler
+from .ui.i18n import normalize_ui_language, translate
 
 # ---------------------------------------------------------------------------
 # Cache paths and invalidation
@@ -107,6 +108,7 @@ class JobConfig:
     include_quiz: bool = False
     subtitle_langs: list[str] | None = None
     force: bool = False
+    language: str = 'en'
 
 
 @dataclass
@@ -198,80 +200,108 @@ def parse_subtitles(value):
     return parse_subtitle_languages(value)
 
 
-def validate_config(config: JobConfig) -> list[FieldError]:
+def validate_config(config: JobConfig, lang='en') -> list[FieldError]:
+    language = normalize_ui_language(lang) or 'en'
     errors = []
 
     if not config.cookies_file or not str(config.cookies_file).strip():
-        errors.append(FieldError('cookies_file', 'Select a cookies file'))
+        errors.append(
+            FieldError(
+                'cookies_file',
+                translate(language, 'validation.cookies_missing'),
+            )
+        )
     else:
         cookies_path = os.path.expanduser(str(config.cookies_file))
         if not os.path.isfile(cookies_path):
-            errors.append(FieldError('cookies_file', 'Cookies file does not exist'))
+            errors.append(
+                FieldError(
+                    'cookies_file',
+                    translate(language, 'validation.cookies_not_exist'),
+                )
+            )
 
     if not config.slug or not str(config.slug).strip():
-        errors.append(FieldError('slug', 'Enter a course or specialization slug'))
+        errors.append(
+            FieldError('slug', translate(language, 'validation.slug_missing'))
+        )
     elif '/' in config.slug or '\\' in config.slug:
-        errors.append(FieldError('slug', 'Slug must not contain path separators'))
+        errors.append(
+            FieldError('slug', translate(language, 'validation.slug_separator'))
+        )
 
     if not config.outdir or not str(config.outdir).strip():
-        errors.append(FieldError('outdir', 'Choose an output directory'))
+        errors.append(
+            FieldError('outdir', translate(language, 'validation.outdir_missing'))
+        )
 
     if config.subtitle_langs is not None:
         try:
             parse_subtitles(config.subtitle_langs)
         except ValueError as exc:
-            errors.append(FieldError('subtitle_langs', str(exc)))
+            token = getattr(exc, 'token', str(exc))
+            errors.append(
+                FieldError(
+                    'subtitle_langs',
+                    translate(
+                        language,
+                        'validation.subtitle_unknown',
+                        language=token,
+                    ),
+                )
+            )
 
     return errors
 
 
-def error_hint(exc: BaseException) -> UserError:
+def error_hint(exc: BaseException, lang='en') -> UserError:
+    language = normalize_ui_language(lang) or 'en'
     if isinstance(exc, CookiesExpiredException):
         return UserError(
-            'Cookies expired',
-            str(exc),
-            'Export a fresh cookies file from your browser while signed in to Coursera.',
+            translate(language, 'errors.cookies.title'),
+            translate(language, 'errors.cookies.detail'),
+            translate(language, 'errors.cookies.hint'),
         )
     if isinstance(exc, SpecNotExistException):
         return UserError(
-            'Specialization not found',
-            str(exc),
-            'Check the specialization slug in the Coursera URL and make sure you are enrolled.',
+            translate(language, 'errors.spec.title'),
+            translate(language, 'errors.spec.detail', slug=exc.slug),
+            translate(language, 'errors.spec.hint'),
         )
     if isinstance(exc, CourseNotExistException):
         return UserError(
-            'Course not found',
-            str(exc),
-            'Check the course slug in the Coursera URL and make sure you are enrolled.',
+            translate(language, 'errors.course.title'),
+            translate(language, 'errors.course.detail', slug=exc.slug),
+            translate(language, 'errors.course.hint'),
         )
     if isinstance(exc, CrawlFailedException):
         return UserError(
-            'Crawling incomplete',
-            str(exc),
-            'Some course items could not be fetched. Check the log and try again.',
+            translate(language, 'errors.crawl.title'),
+            translate(language, 'errors.crawl.detail', count=exc.count),
+            translate(language, 'errors.crawl.hint'),
         )
     if isinstance(exc, requests.Timeout):
         return UserError(
-            'Network timeout',
+            translate(language, 'errors.timeout.title'),
             str(exc),
-            'Check your internet connection and try again.',
+            translate(language, 'errors.timeout.hint'),
         )
     if isinstance(exc, requests.RequestException):
         return UserError(
-            'Network error',
+            translate(language, 'errors.network.title'),
             str(exc),
-            'Check your internet connection, enrollment, and cookies file.',
+            translate(language, 'errors.network.hint'),
         )
     if isinstance(exc, DlCourseraException):
         return UserError(
-            'Download failed',
+            translate(language, 'errors.failed.title'),
             str(exc),
-            'See the log for details and the troubleshooting guide in the README.',
+            translate(language, 'errors.failed.hint'),
         )
     return UserError(
-        'Unexpected error',
+        translate(language, 'errors.unexpected.title'),
         str(exc),
-        'See the log for details and the troubleshooting guide in the README.',
+        translate(language, 'errors.unexpected.hint'),
     )
 
 
@@ -589,6 +619,7 @@ class JobController:
         self._emit(FinishedEvent(state=state, summary=summary, error=error))
 
     def _run(self, config: JobConfig):
+        language = normalize_ui_language(getattr(config, 'language', 'en')) or 'en'
         try:
             os.makedirs(cache_dir(config.outdir, config.slug), exist_ok=True)
             configure_logger(
@@ -654,9 +685,13 @@ class JobController:
                 self._finish('cancelled', summary=summary)
             elif failures:
                 error = UserError(
-                    'Download failed',
-                    '%d download(s) failed. See the log for details.' % len(failures),
-                    'Check your connection, cookies, and the failed URLs below.',
+                    translate(language, 'errors.failed.title'),
+                    translate(
+                        language,
+                        'errors.download_detail',
+                        count=len(failures),
+                    ),
+                    translate(language, 'errors.download_hint'),
                 )
                 self._finish('failed', summary=summary, error=error)
             else:
@@ -672,7 +707,7 @@ class JobController:
             )
         except (DlCourseraException, requests.RequestException) as exc:
             logging.error(str(exc))
-            self._finish('failed', error=error_hint(exc))
+            self._finish('failed', error=error_hint(exc, language))
         except Exception as exc:
             logging.exception('Unexpected error during job')
-            self._finish('failed', error=error_hint(exc))
+            self._finish('failed', error=error_hint(exc, language))

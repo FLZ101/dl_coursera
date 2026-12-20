@@ -17,9 +17,14 @@
         <span>dl_coursera</span>
       </div>
       <div class="header-actions">
+        <label class="sr-only" for="language-select" data-i18n="language_label">Language</label>
+        <select id="language-select" class="lang-select" aria-label="Language">
+          <option value="en">English</option>
+          <option value="zh-CN">简体中文</option>
+        </select>
         <button id="theme-toggle" class="btn btn-ghost" type="button">Dark mode</button>
         <span id="status-pill" class="pill state-idle" role="status">Ready</span>
-        <button id="quit-btn" class="btn btn-ghost" type="button">Quit app</button>
+        <button id="quit-btn" class="btn btn-ghost" type="button" data-i18n="quit_app">Quit app</button>
       </div>
     </header>
 
@@ -28,122 +33,125 @@
         <h2 id="config-title" class="sr-only">Download configuration</h2>
         <form id="job-form" novalidate>
           <fieldset id="form-fields">
-            <legend>Access</legend>
-            <label for="cookies-file">Cookies file</label>
+            <legend data-i18n="access.heading">Access</legend>
+            <label for="cookies-file" data-i18n="cookies_file">Cookies file</label>
             <div class="row">
               <input
                 id="cookies-file"
                 name="cookies_file"
                 type="text"
                 placeholder="/path/to/cookies.txt"
+                data-i18n-placeholder="cookies_placeholder"
                 autocomplete="off"
                 spellcheck="false"
               />
-              <label class="btn btn-secondary file-label" for="cookies-upload">Upload</label>
+              <label class="btn btn-secondary file-label" for="cookies-upload" data-i18n="upload">Upload</label>
               <input id="cookies-upload" type="file" accept=".txt,text/plain" hidden />
             </div>
-            <p id="cookies-status" class="hint">No cookies file selected</p>
-            <p id="cookies-help" class="hint"></p>
+            <p id="cookies-status" class="hint" data-i18n="cookies_status_none">No cookies file selected</p>
+            <p id="cookies-help" class="hint" data-i18n="cookies_help">Sign in to Coursera in your browser, export cookies with a browser extension, then select the exported file.</p>
             <p class="field-error" id="error-cookies_file"></p>
 
-            <legend>Course</legend>
-            <label for="slug">Slug</label>
+            <legend data-i18n="course.heading">Course</legend>
+            <label for="slug" data-i18n="slug_label">Slug</label>
             <input
               id="slug"
               name="slug"
               type="text"
               placeholder="learning-how-to-learn"
+              data-i18n-placeholder="slug_placeholder"
               autocomplete="off"
               spellcheck="false"
             />
             <p class="field-error" id="error-slug"></p>
             <fieldset class="segmented-fieldset">
-              <legend>Type</legend>
+              <legend data-i18n="type_label">Type</legend>
               <div class="segmented" role="radiogroup" aria-label="Course type">
                 <label>
                   <input type="radio" name="mode" value="course" checked />
-                  <span>Course</span>
+                  <span data-i18n="mode.course">Course</span>
                 </label>
                 <label>
                   <input type="radio" name="mode" value="spec" />
-                  <span>Specialization</span>
+                  <span data-i18n="mode.spec">Specialization</span>
                 </label>
               </div>
             </fieldset>
 
-            <legend>Output &amp; options</legend>
-            <label for="outdir">Output directory</label>
+            <legend data-i18n="output.heading">Output &amp; options</legend>
+            <label for="outdir" data-i18n="outdir_label">Output directory</label>
             <input id="outdir" name="outdir" type="text" autocomplete="off" spellcheck="false" />
             <p class="field-error" id="error-outdir"></p>
 
-            <label id="subtitles-label">Subtitles (optional)</label>
+            <label id="subtitles-label" data-i18n="subtitles_label">Subtitles (optional)</label>
             <div
               id="subtitle-list"
               class="lang-list"
               role="group"
               aria-labelledby="subtitles-label"
             ></div>
-            <label for="subtitles-custom">Other languages (optional)</label>
+            <label for="subtitles-custom" data-i18n="subtitles_other_label">Other languages (optional)</label>
             <input
               id="subtitles-custom"
               name="subtitle_langs_text"
               type="text"
               placeholder="e.g. cs, ro, Swedish"
+              data-i18n-placeholder="subtitles_other_placeholder"
               autocomplete="off"
               spellcheck="false"
             />
-            <p id="subtitles-help" class="hint"></p>
+            <p id="subtitles-help" class="hint" data-i18n="subtitles_help">Choose one or more languages, or leave empty for the default: the only available language, or English if available. You can also type language names or codes such as English, Swedish, or zh-CN.</p>
             <p class="field-error" id="error-subtitle_langs"></p>
 
             <label class="check">
               <input id="include-quiz" type="checkbox" />
-              <span>Include quizzes</span>
+              <span data-i18n="include_quiz">Include quizzes</span>
             </label>
-            <p id="quiz-warning" class="warning" hidden></p>
+            <p id="quiz-warning" class="warning" hidden data-i18n="quiz_warning">Crawling quizzes may start a real quiz attempt on your Coursera account. Leave unchecked unless you need quiz content.</p>
 
             <label class="check">
               <input id="force-download" type="checkbox" />
-              <span>Force re-download</span>
+              <span data-i18n="force_download">Force re-download</span>
             </label>
-            <p class="hint">Ignore existing files and download everything again.</p>
+            <p class="hint" data-i18n="force_hint">Ignore existing files and download everything again.</p>
           </fieldset>
 
           <div class="actions">
-            <button id="start-btn" class="btn btn-primary" type="submit">Start download</button>
-            <button id="cancel-btn" class="btn btn-danger" type="button" disabled>Cancel</button>
+            <button id="start-btn" class="btn btn-primary" type="submit" data-i18n="start_download">Start download</button>
+            <button id="cancel-btn" class="btn btn-danger" type="button" disabled data-i18n="cancel">Cancel</button>
           </div>
         </form>
       </section>
 
       <section class="panel progress-panel" aria-labelledby="progress-title">
         <div class="progress-head">
-          <h2 id="progress-title">Progress</h2>
+          <h2 id="progress-title" data-i18n="progress.heading">Progress</h2>
           <span id="elapsed" class="muted">00:00</span>
         </div>
 
-        <p id="status-text" class="status-text" aria-live="polite">Ready when you are</p>
+        <p id="status-text" class="status-text" aria-live="polite" data-i18n="status.ready">Ready when you are.</p>
 
-        <div id="connection-banner" class="banner-error" role="alert" hidden>
+        <div id="connection-banner" class="banner-error" role="alert" hidden data-i18n="connection_lost">
           Connection to the local app was lost. Is the executable still running?
         </div>
 
         <div id="idle-card" class="empty-state">
-          <p>Fill in the form and click <strong>Start download</strong>.</p>
+          <p data-i18n="idle_hint">Fill in the form and click Start download.</p>
         </div>
 
         <div id="active-view" hidden>
           <div class="progress-row">
-            <span class="progress-label">Crawl</span>
+            <span class="progress-label" data-i18n="crawl_label">Crawl</span>
             <progress id="crawl-progress" max="100" value="0"></progress>
             <span id="crawl-text" class="progress-value">0 / 0</span>
           </div>
           <div class="progress-row">
-            <span class="progress-label">Download</span>
+            <span class="progress-label" data-i18n="download_label">Download</span>
             <progress id="download-progress" max="100" value="0"></progress>
             <span id="download-text" class="progress-value">0 / 0</span>
           </div>
           <p class="activity">
-            <span class="muted">Current:</span>
+            <span class="muted" data-i18n="current_label">Current:</span>
             <span id="current-activity">—</span>
           </p>
         </div>
@@ -156,21 +164,21 @@
             <p id="summary-counts"></p>
             <div class="path-row">
               <code id="output-path"></code>
-              <button id="copy-path-btn" class="btn btn-secondary btn-small" type="button">Copy path</button>
-              <button id="open-folder-btn" class="btn btn-secondary btn-small" type="button">Open folder</button>
+              <button id="copy-path-btn" class="btn btn-secondary btn-small" type="button" data-i18n="copy_path">Copy path</button>
+              <button id="open-folder-btn" class="btn btn-secondary btn-small" type="button" data-i18n="open_folder">Open folder</button>
             </div>
           </div>
           <ul id="failed-list" class="failed-list"></ul>
           <p>
-            <a id="troubleshooting-link" href="#" target="_blank" rel="noopener noreferrer">Troubleshooting guide</a>
+            <a id="troubleshooting-link" href="#" target="_blank" rel="noopener noreferrer" data-i18n="troubleshooting_link">Troubleshooting guide</a>
           </p>
         </div>
 
         <div class="log-head">
-          <h3>Activity log</h3>
+          <h3 data-i18n="log.heading">Activity log</h3>
           <label class="check check-small">
             <input id="auto-scroll" type="checkbox" checked />
-            <span>Auto-scroll</span>
+            <span data-i18n="auto_scroll">Auto-scroll</span>
           </label>
         </div>
         <pre id="log-pane" class="log-pane" aria-live="off" tabindex="0"></pre>

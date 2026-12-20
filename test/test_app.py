@@ -66,6 +66,30 @@ class TestValidationAndModel(unittest.TestCase):
             self.assertEqual([error.field for error in errors], ['subtitle_langs'])
             self.assertIn("Unknown subtitle language 'Klingon'", errors[0].message)
 
+    def test_chinese_validation_and_errors(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            errors = validate_config(
+                JobConfig(cookies_file='', slug='', outdir=''),
+                lang='zh-CN',
+            )
+            messages = {error.field: error.message for error in errors}
+            self.assertEqual(messages['cookies_file'], '请选择 Cookies 文件')
+            self.assertEqual(messages['slug'], '请输入课程或专项课程 slug')
+            self.assertEqual(messages['outdir'], '请选择输出目录')
+
+            form = FormState(
+                cookies_file='',
+                slug='',
+                outdir=tmp,
+                subtitle_langs_text='Klingon',
+            )
+            self.assertIsNone(form.to_config('zh-CN'))
+            self.assertIn('未知字幕语言', form.errors['subtitle_langs'])
+
+            hint = error_hint(CookiesExpiredException(), 'zh-CN')
+            self.assertEqual(hint.title, 'Cookies 已过期')
+            self.assertIn('Cookies', hint.detail)
+
     def test_form_state_to_config_and_prefs(self):
         with tempfile.TemporaryDirectory() as tmp:
             cookies = os.path.join(tmp, 'cookies.txt')

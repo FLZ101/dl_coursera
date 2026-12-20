@@ -118,6 +118,32 @@ class GuiServerTestCase(unittest.TestCase):
         codes = {language['code'] for language in data['languages']}
         self.assertIn('en', codes)
         self.assertIn('zh-CN', codes)
+        self.assertEqual(data['i18n']['language'], 'en')
+        self.assertEqual(
+            [item['code'] for item in data['i18n']['languages']],
+            ['en', 'zh-CN'],
+        )
+        self.assertIn('quiz_warning', data['i18n']['strings'])
+
+    def test_prefs_chinese_translation(self):
+        status, data = self._json('/api/prefs?lang=zh-CN')
+        self.assertEqual(status, 200)
+        self.assertEqual(data['i18n']['language'], 'zh-CN')
+        self.assertIn('测验', data['i18n']['strings']['quiz_warning'])
+        self.assertIn('测验', data['messages']['quiz_warning'])
+        self.assertEqual(data['i18n']['strings']['language.zh-CN'], '中文（简体）')
+
+    def test_start_validation_errors_in_chinese(self):
+        status, data = self._json(
+            '/api/start',
+            method='POST',
+            body={'slug': '', 'outdir': '.', 'lang': 'zh-CN'},
+        )
+        self.assertEqual(status, 400)
+        self.assertFalse(data['ok'])
+        self.assertEqual(data['errors']['cookies_file'], '请选择 Cookies 文件')
+        self.assertEqual(data['errors']['slug'], '请输入课程或专项课程 slug')
+        self.assertEqual(self.controller.started, [])
 
     def test_status_returns_view_state(self):
         status, data = self._json('/api/status')

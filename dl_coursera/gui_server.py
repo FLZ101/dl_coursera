@@ -10,12 +10,19 @@ import sys
 import tempfile
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 from .app import FinishedEvent, JobController
 from .languages import ui_languages
 from .resource import load_resource
 from .ui import messages
+from .ui.i18n import (
+    DEFAULT_UI_LANGUAGE,
+    get_strings,
+    language_from_accept_header,
+    normalize_ui_language,
+    ui_languages as ui_language_options,
+)
 from .ui.model import FormState, ViewState
 from .ui.prefs import PrefsStore
 
@@ -161,6 +168,13 @@ class _RequestHandler(BaseHTTPRequestHandler):
             elif path == '/api/prefs':
                 if not self._check_token():
                     return
+                query_lang = parse_qs(parsed.query).get('lang', [None])[0]
+                lang = (
+                    normalize_ui_language(query_lang)
+                    or language_from_accept_header(self.headers.get('Accept-Language'))
+                    or DEFAULT_UI_LANGUAGE
+                )
+                strings = get_strings(lang)
                 self._send_json(
                     200,
                     {
@@ -168,12 +182,17 @@ class _RequestHandler(BaseHTTPRequestHandler):
                         'prefs': self.gui.prefs.load(),
                         'defaults': {'outdir': messages.default_outdir()},
                         'languages': ui_languages(),
+                        'i18n': {
+                            'language': lang,
+                            'languages': ui_language_options(),
+                            'strings': strings,
+                        },
                         'messages': {
-                            'quiz_warning': messages.QUIZ_WARNING,
-                            'quiz_confirm': messages.QUIZ_CONFIRM,
-                            'subtitles_help': messages.SUBTITLES_HELP,
-                            'cookies_help': messages.COOKIES_HELP,
-                            'troubleshooting_url': messages.TROUBLESHOOTING_URL,
+                            'quiz_warning': strings['quiz_warning'],
+                            'quiz_confirm': strings['quiz_confirm'],
+                            'subtitles_help': strings['subtitles_help'],
+                            'cookies_help': strings['cookies_help'],
+                            'troubleshooting_url': strings['troubleshooting_url'],
                         },
                     },
                 )
@@ -268,7 +287,12 @@ class _RequestHandler(BaseHTTPRequestHandler):
             subtitle_langs_text=str(payload.get('subtitle_langs_text') or ''),
             force=bool(payload.get('force', False)),
         )
-        config = form.to_config()
+        lang = (
+            normalize_ui_language(payload.get('lang'))
+            or language_from_accept_header(self.headers.get('Accept-Language'))
+            or DEFAULT_UI_LANGUAGE
+        )
+        config = form.to_config(lang)
         if config is None:
             if temp_path is not None:
                 _remove_file(temp_path)

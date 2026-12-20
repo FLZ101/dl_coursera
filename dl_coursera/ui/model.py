@@ -7,8 +7,10 @@ from ..app import (
     parse_subtitles,
     validate_config,
 )
+from ..languages import SubtitleLanguageError
 from . import messages
 from .formatters import format_duration, format_percent, format_progress
+from .i18n import normalize_ui_language, translate
 
 
 @dataclass
@@ -51,13 +53,22 @@ class FormState:
     def show_quiz_warning(self):
         return bool(self.include_quiz)
 
-    def to_config(self):
+    def to_config(self, lang='en'):
+        language = normalize_ui_language(lang) or 'en'
         self.errors = {}
         subtitle_langs = None
         try:
             subtitle_langs = parse_subtitles(self.subtitle_langs_text.strip() or None)
         except ValueError as exc:
-            self.errors['subtitle_langs'] = str(exc)
+            if isinstance(exc, SubtitleLanguageError):
+                message = translate(
+                    language,
+                    'validation.subtitle_unknown',
+                    language=exc.token,
+                )
+            else:
+                message = str(exc)
+            self.errors['subtitle_langs'] = message
 
         config = JobConfig(
             cookies_file=self.cookies_file.strip(),
@@ -67,9 +78,10 @@ class FormState:
             include_quiz=self.include_quiz,
             subtitle_langs=subtitle_langs,
             force=self.force,
+            language=language,
         )
 
-        field_errors = validate_config(config)
+        field_errors = validate_config(config, language)
         for error in field_errors:
             self.errors.setdefault(error.field, error.message)
 
