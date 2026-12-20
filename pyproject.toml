@@ -87,3 +87,24 @@ include = ["dl_coursera*"]
 
 [tool.black]
 skip-string-normalization = true
+
+[tool.pyright]
+include = [
+    "dl_coursera",
+    "dl_coursera_run.py",
+    "dl_coursera_gui.py",
+    "test",
+    "example",
+]
+exclude = [
+    "**/__pycache__",
+    "**/build",
+    "**/dist",
+    "**/tmp",
+]
+venvPath = "tmp"
+venv = "venv"
+extraPaths = ["."]
+typeCheckingMode = "basic"
+reportMissingImports = "error"
+reportMissingTypeStubs = "none"
