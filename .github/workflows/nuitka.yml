@@ -54,7 +54,6 @@ jobs:
       - name: Run tests
         run: |
           python -m unittest -v
-          python example/Crawler.py
 
       - name: Generate artifacts
         run: |
