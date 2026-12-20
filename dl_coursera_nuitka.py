@@ -1,6 +1,7 @@
 import subprocess
 import platform
 import os
+import sys
 import shutil
 import glob
 import tempfile
@@ -108,7 +109,7 @@ def _build_nuitka(script, exe, outdir, extra_args=()):
     env = dict(os.environ)
     env['PYTHONPATH'] = os.getcwd()
     cmd = [
-        'python',
+        sys.executable,
         '-m',
         'nuitka',
         '--follow-imports',
