@@ -1,3 +1,13 @@
+## 1.3.0
+
+* (01) Adds light/dark theme toggle to the web GUI
+* (02) Adds English and Simplified Chinese language switching to the web GUI, defaulting to the browser language
+* (03) Refines CLI help text and examples
+* (04) Adds a Makefile and local test runner (`test.sh`) for setup, hooks, tests, builds, and publishing
+* (05) Updates GitHub Actions workflows to use Make targets
+* (06) Moves local environments, Nuitka builds, and test outputs under `tmp/`
+* (07) Fixes Windows Nuitka GUI smoke test process cleanup before signing
+
 ## 1.2.0
 
 * (01) Adds a local web GUI (`dl_coursera --gui` / `dl_coursera_gui`) with bundled HTML/CSS/JS assets
