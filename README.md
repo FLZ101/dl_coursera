@@ -78,7 +78,7 @@ Options:
 * `--force`: re-download existing files
 * `--subtitles <languages>`: comma-separated language names or codes, e.g. `en, zh-CN` or `English, Chinese (Simplified)`. Leave out for the default: the only available language, or English if available.
 
-![](doc/run.png)
+![](doc/cli.png)
 
 **Quizzes**: crawling quizzes may start a real quiz attempt on your Coursera account.
 
